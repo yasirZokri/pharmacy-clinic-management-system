@@ -39,18 +39,18 @@
                         <x-ui.td align="right"><x-ui.money :amount="$product->unit_price" /></x-ui.td>
                         <x-ui.td align="right">{{ (int) $product->current_stock }}</x-ui.td>
                         <x-ui.td>
-                            @if (! $product->is_active)
-                                <x-ui.badge color="gray">Inactive</x-ui.badge>
-                            @elseif ((int) $product->current_stock === 0)
-                                <x-ui.badge color="red">Out of stock</x-ui.badge>
-                            @elseif ((int) $product->current_stock <= $product->reorder_level)
-                                <x-ui.badge color="amber">Low stock</x-ui.badge>
-                            @else
-                                <x-ui.badge color="green">In stock</x-ui.badge>
-                            @endif
+                            <div class="flex flex-wrap gap-1">
+                                @foreach ($product->statusBadges() as $badge)
+                                    <x-ui.badge :color="$badge['color']">{{ $badge['label'] }}</x-ui.badge>
+                                @endforeach
+                            </div>
                         </x-ui.td>
                         <x-ui.td align="right">
                             <div class="flex justify-end gap-2">
+                                <x-ui.button :href="route('products.batches.index', $product)" variant="secondary" size="sm">
+                                    Batches
+                                </x-ui.button>
+
                                 <x-ui.button :href="route('products.edit', $product)" variant="secondary" size="sm">
                                     Edit
                                 </x-ui.button>

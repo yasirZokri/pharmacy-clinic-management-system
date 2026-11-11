@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\BatchController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
@@ -18,6 +20,15 @@ Route::middleware('auth')->group(function () {
     Route::resource('products', ProductController::class)->except(['show', 'destroy']);
     Route::patch('products/{product}/toggle-active', [ProductController::class, 'toggleActive'])
         ->name('products.toggle-active');
+
+    Route::get('products/{product}/batches', [BatchController::class, 'index'])
+        ->name('products.batches.index');
+    Route::post('products/{product}/batches', [BatchController::class, 'store'])
+        ->name('products.batches.store');
+    Route::post('batches/{batch}/write-off', [BatchController::class, 'writeOff'])
+        ->name('batches.write-off');
+
+    Route::get('stock', [StockController::class, 'index'])->name('stock.index');
 });
 
 require __DIR__.'/auth.php';

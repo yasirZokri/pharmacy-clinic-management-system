@@ -14,6 +14,11 @@ export default {
         extend: {
             colors: {
                 primary: colors.emerald,
+                gray: colors.stone,
+            },
+            backgroundImage: {
+                'brand-gradient': `linear-gradient(135deg, ${colors.emerald[500]}, ${colors.emerald[700]})`,
+                'brand-gradient-hover': `linear-gradient(135deg, ${colors.emerald[600]}, ${colors.emerald[800]})`,
             },
             fontFamily: {
                 sans: ['Inter', ...defaultTheme.fontFamily.sans],

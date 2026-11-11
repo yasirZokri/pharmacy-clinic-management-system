@@ -11,4 +11,9 @@ return [
         'route' => 'products.index',
         'active' => 'products.*',
     ],
+    [
+        'label' => 'Stock',
+        'route' => 'stock.index',
+        'active' => 'stock.*',
+    ],
 ];

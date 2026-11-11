@@ -7,6 +7,8 @@
 
         <title>{{ config('app.name', 'Pharmacy System') }}</title>
 
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
 
@@ -31,7 +33,7 @@
                  class="fixed inset-0 z-40 bg-gray-900/50 lg:hidden"></div>
 
             <aside x-cloak
-                   class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full border-r border-gray-200 bg-white transition-transform duration-200 lg:translate-x-0"
+                   class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full border-r border-gray-200 bg-gradient-to-b from-white to-primary-50 transition-transform duration-200 lg:translate-x-0"
                    :class="sidebarOpen && 'translate-x-0'">
                 <x-layout.sidebar />
             </aside>

@@ -17,9 +17,9 @@ class ProductController extends Controller
 
         $products = Product::query()
             ->search($search)
-            ->withSum([
-                'batches as current_stock' => fn ($query) => $query->where('expiry_date', '>=', today()->toDateString()),
-            ], 'quantity_remaining')
+            ->withStock()
+            ->withNearestExpiry()
+            ->withExpiredStock()
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();

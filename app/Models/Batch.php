@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Database\Factories\BatchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['product_id', 'expiry_date', 'quantity_received', 'quantity_remaining', 'received_at'])]
 class Batch extends Model
 {
-    /** @use HasFactory<\Database\Factories\BatchFactory> */
+    /** @use HasFactory<BatchFactory> */
     use HasFactory;
 
     protected function casts(): array
@@ -22,6 +24,44 @@ class Batch extends Model
             'quantity_remaining' => 'integer',
             'received_at' => 'date',
         ];
+    }
+
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('quantity_remaining', '>', 0)
+            ->where('expiry_date', '>=', today()->toDateString());
+    }
+
+    public function scopeExpired(Builder $query): void
+    {
+        $query->where('quantity_remaining', '>', 0)
+            ->where('expiry_date', '<', today()->toDateString());
+    }
+
+    public function scopeNearExpiry(Builder $query): void
+    {
+        $query->where('quantity_remaining', '>', 0)
+            ->whereBetween('expiry_date', [
+                today()->toDateString(),
+                today()->addDays((int) config('pharmacy.near_expiry_days'))->toDateString(),
+            ]);
+    }
+
+    public function stockStatus(): string
+    {
+        if ($this->quantity_remaining <= 0) {
+            return 'empty';
+        }
+
+        if ($this->expiry_date->lt(today())) {
+            return 'expired';
+        }
+
+        if ($this->expiry_date->lte(today()->addDays((int) config('pharmacy.near_expiry_days')))) {
+            return 'near_expiry';
+        }
+
+        return 'ok';
     }
 
     public function product(): BelongsTo

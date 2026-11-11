@@ -37,6 +37,100 @@ class Product extends Model
         $query->when($search, fn (Builder $query, string $search) => $query->where('name', 'like', "%{$search}%"));
     }
 
+    public function scopeWithStock(Builder $query): void
+    {
+        $query->withSum([
+            'batches as current_stock' => fn (Builder $query) => $query->where('expiry_date', '>=', today()->toDateString()),
+        ], 'quantity_remaining');
+    }
+
+    public function scopeWithNearestExpiry(Builder $query): void
+    {
+        $query->withMin([
+            'batches as nearest_expiry' => fn (Builder $query) => $query->where('quantity_remaining', '>', 0)
+                ->where('expiry_date', '>=', today()->toDateString()),
+        ], 'expiry_date');
+    }
+
+    public function scopeWithExpiredStock(Builder $query): void
+    {
+        $query->withExists(['batches as has_expired_stock' => fn (Builder $query) => $query->expired()]);
+    }
+
+    public function scopeLowStock(Builder $query): void
+    {
+        $query->where('is_active', true)
+            ->whereRaw(
+                '(select coalesce(sum(batches.quantity_remaining), 0) from batches where batches.product_id = products.id and batches.expiry_date >= ?) <= products.reorder_level',
+                [today()->toDateString()],
+            );
+    }
+
+    public function scopeNearExpiry(Builder $query): void
+    {
+        $query->whereHas('batches', fn (Builder $query) => $query->nearExpiry());
+    }
+
+    public function scopeHasExpiredStock(Builder $query): void
+    {
+        $query->whereHas('batches', fn (Builder $query) => $query->expired());
+    }
+
+    public function currentStock(): int
+    {
+        return (int) ($this->current_stock ?? 0);
+    }
+
+    public function isOutOfStock(): bool
+    {
+        return $this->currentStock() === 0;
+    }
+
+    public function isLowStock(): bool
+    {
+        return $this->currentStock() <= $this->reorder_level;
+    }
+
+    public function hasNearExpiry(): bool
+    {
+        return $this->nearest_expiry !== null
+            && $this->nearest_expiry <= today()->addDays((int) config('pharmacy.near_expiry_days'))->toDateString();
+    }
+
+    public function hasExpiredStock(): bool
+    {
+        return (bool) ($this->has_expired_stock ?? false);
+    }
+
+    public function statusBadges(): array
+    {
+        $badges = [];
+
+        if (! $this->is_active) {
+            $badges[] = ['label' => 'Inactive', 'color' => 'gray'];
+        }
+
+        if ($this->hasExpiredStock()) {
+            $badges[] = ['label' => 'Expired', 'color' => 'red'];
+        }
+
+        if ($this->hasNearExpiry()) {
+            $badges[] = ['label' => 'Near expiry', 'color' => 'amber'];
+        }
+
+        if ($this->isOutOfStock()) {
+            $badges[] = ['label' => 'Out of stock', 'color' => 'red'];
+        } elseif ($this->isLowStock()) {
+            $badges[] = ['label' => 'Low stock', 'color' => 'amber'];
+        }
+
+        if ($badges === []) {
+            $badges[] = ['label' => 'OK', 'color' => 'green'];
+        }
+
+        return $badges;
+    }
+
     public function saleItems(): HasMany
     {
         return $this->hasMany(SaleItem::class);

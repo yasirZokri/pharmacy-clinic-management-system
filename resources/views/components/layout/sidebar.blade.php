@@ -1,7 +1,7 @@
 <div class="flex h-full flex-col">
     <div class="flex h-16 items-center justify-between border-b border-gray-100 px-4">
         <a href="{{ route('dashboard') }}" class="text-lg font-semibold text-primary-700">
-            {{ config('app.name') }}
+            <x-application-logo mark="h-8 w-8" />
         </a>
 
         <button type="button" @click="sidebarOpen = false"
