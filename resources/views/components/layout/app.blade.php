@@ -17,7 +17,7 @@
         <style>[x-cloak] { display: none !important; }</style>
     </head>
     <body class="font-sans antialiased text-gray-900">
-        <div x-data="{ sidebarOpen: false }" class="min-h-screen bg-gray-50">
+        <div x-data="{ sidebarOpen: false }" class="min-h-screen bg-app-surface">
             <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-gray-200 bg-white px-4 lg:hidden">
                 <button type="button" @click="sidebarOpen = true"
                         class="rounded-md p-2 text-gray-600 hover:bg-gray-100" aria-label="Open menu">
