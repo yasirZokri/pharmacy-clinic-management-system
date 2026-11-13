@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\RegisterVisit;
+use App\Enums\VisitStatus;
 use App\Http\Requests\StorePatientRequest;
+use App\Http\Requests\StorePatientVisitRequest;
 use App\Http\Requests\UpdatePatientRequest;
 use App\Models\Patient;
 use Illuminate\Http\RedirectResponse;
@@ -68,5 +71,27 @@ class PatientController extends Controller
         $patient->delete();
 
         return redirect()->route('patients.index')->with('status', 'Patient deleted.');
+    }
+
+    public function storeVisit(
+        StorePatientVisitRequest $request,
+        Patient $patient,
+        RegisterVisit $registerVisit,
+    ): RedirectResponse {
+        $hasActiveVisit = $patient->visits()
+            ->where('status', VisitStatus::InProgress)
+            ->whereDate('visit_date', today())
+            ->exists();
+
+        if ($hasActiveVisit) {
+            return back()->with('error', "{$patient->name} already has an active visit today.");
+        }
+
+        $registerVisit->execute([
+            'patient_id' => $patient->id,
+            'complaint' => $request->validated('complaint'),
+        ]);
+
+        return back()->with('status', "Visit registered for {$patient->name}. The patient is now waiting for the doctor.");
     }
 }

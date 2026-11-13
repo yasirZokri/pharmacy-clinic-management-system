@@ -14,22 +14,24 @@ use Illuminate\View\View;
 
 class DoctorController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
+        $current = Visit::query()
+            ->where('status', VisitStatus::InProgress)
+            ->whereNotNull('doctor_id')
+            ->with('patient')
+            ->orderBy('created_at')
+            ->first();
+
         $waiting = Visit::query()
             ->whereDate('visit_date', today())
             ->where('status', VisitStatus::InProgress)
+            ->whereNull('doctor_id')
             ->with('patient')
             ->orderBy('created_at')
             ->get();
 
-        $next = $waiting->first(
-            fn (Visit $visit) => $visit->doctor_id === null,
-        );
-
-        $current = $waiting->first(
-            fn (Visit $visit) => $visit->doctor_id === $request->user()->id,
-        );
+        $next = $waiting->first();
 
         $previousVisits = $next
             ? $next->patient->visits()

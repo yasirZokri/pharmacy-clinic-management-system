@@ -23,13 +23,12 @@ class StartVisit
             }
 
             $hasActiveVisit = Visit::query()
-                ->where('doctor_id', $doctorId)
                 ->where('status', VisitStatus::InProgress)
-                ->whereDate('visit_date', today())
+                ->whereNotNull('doctor_id')
                 ->exists();
 
             if ($hasActiveVisit) {
-                throw new InvalidVisitTransitionException('Finish the current visit before starting another one.');
+                throw new InvalidVisitTransitionException('Another visit is already in progress. Finish it before starting a new one.');
             }
 
             $visit->update(['doctor_id' => $doctorId]);

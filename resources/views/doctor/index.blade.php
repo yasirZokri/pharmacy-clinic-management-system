@@ -95,20 +95,32 @@
             <form method="POST" action="{{ route('visits.start', $next) }}" class="mt-4">
                 @csrf
 
-                <x-ui.button type="submit">Start visit</x-ui.button>
+                <x-ui.button type="submit" :disabled="$current !== null">Start visit</x-ui.button>
+
+                @if ($current)
+                    <p class="mt-2 text-sm text-amber-700">
+                        Finish the current visit before starting the next patient.
+                    </p>
+                @endif
             </form>
         </x-ui.card>
     @elseif (! $current)
         <x-ui.card class="mb-6">
             <x-ui.empty-state
                 title="No patients waiting"
-                description="Register a visit on the Queue page to bring the next patient in."
+                description="Register a visit from the Patients page to bring the next patient in."
             />
         </x-ui.card>
     @endif
 
     <x-ui.card>
         <x-slot:header>Waiting queue</x-slot:header>
+
+        @if ($current)
+            <p class="mb-4 text-sm font-medium text-amber-700">
+                Finish the current visit to start another patient.
+            </p>
+        @endif
 
         @if ($waiting->isEmpty())
             <x-ui.empty-state title="The queue is empty" description="Patients registered today will appear here." />
@@ -131,20 +143,13 @@
                         <x-ui.td class="max-w-xs whitespace-normal">{{ $visit->complaint ?? '—' }}</x-ui.td>
                         <x-ui.td>
                             <x-ui.badge :color="$visit->status->badgeColor()">{{ $visit->status->label() }}</x-ui.badge>
-
-                            @if ($visit->doctor_id === auth()->id())
-                                <span class="ml-1 text-xs text-gray-500">with you</span>
-                            @endif
                         </x-ui.td>
                         <x-ui.td align="right">
-                            @if ($visit->doctor_id === null)
-                                <form method="POST" action="{{ route('visits.start', $visit) }}">
-                                    @csrf
-                                    <x-ui.button type="submit" size="sm">Start</x-ui.button>
-                                </form>
-                            @else
-                                <span class="text-xs text-gray-400">&mdash;</span>
-                            @endif
+                            <form method="POST" action="{{ route('visits.start', $visit) }}">
+                                @csrf
+
+                                <x-ui.button type="submit" size="sm" :disabled="$current !== null">Start</x-ui.button>
+                            </form>
                         </x-ui.td>
                     </tr>
                 @endforeach

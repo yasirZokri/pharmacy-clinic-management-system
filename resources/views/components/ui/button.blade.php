@@ -4,6 +4,9 @@
     $variants = [
         'primary' => 'bg-brand-gradient text-white shadow-sm hover:bg-brand-gradient-hover focus:ring-primary-500',
         'secondary' => 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:ring-primary-500',
+        'success' => 'bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500',
+        'info' => 'bg-sky-500 text-white hover:bg-sky-600 focus:ring-sky-500',
+        'warning' => 'bg-amber-400 text-gray-900 hover:bg-amber-500 focus:ring-amber-400',
         'danger' => 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500',
     ];
     $sizes = [

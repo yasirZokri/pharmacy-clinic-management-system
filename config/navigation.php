@@ -12,11 +12,6 @@ return [
         'active' => 'patients.*',
     ],
     [
-        'label' => 'Queue',
-        'route' => 'queue.index',
-        'active' => 'queue.*',
-    ],
-    [
         'label' => 'Doctor',
         'route' => 'doctor.index',
         'active' => 'doctor.*',

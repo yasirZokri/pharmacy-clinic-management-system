@@ -15,51 +15,52 @@ class VisitWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_visit_can_be_registered_for_an_existing_patient(): void
+    public function test_a_visit_can_be_created_from_the_patients_list(): void
     {
         $user = User::factory()->create();
         $patient = Patient::factory()->create(['name' => 'Maryan Ahmed']);
 
-        $this->actingAs($user)->post(route('queue.store'), [
-            'patient_id' => $patient->id,
-            'complaint' => 'Fever and headache for two days',
-        ])->assertRedirect(route('queue.index'));
+        $this->actingAs($user)
+            ->post(route('patients.visits.store', $patient), [
+                'complaint' => 'Fever and headache for two days',
+            ])
+            ->assertRedirect();
 
         $this->assertDatabaseHas('visits', [
             'patient_id' => $patient->id,
             'doctor_id' => null,
+            'visit_date' => today()->toDateString(),
             'status' => VisitStatus::InProgress->value,
             'complaint' => 'Fever and headache for two days',
         ]);
 
         $this->actingAs($user)
-            ->get(route('queue.index'))
+            ->get(route('doctor.index'))
             ->assertOk()
             ->assertSee('Maryan Ahmed')
             ->assertSee('Fever and headache for two days');
     }
 
-    public function test_a_visit_can_be_registered_with_a_new_patient(): void
+    public function test_a_patient_cannot_have_two_active_visits_today(): void
     {
         $user = User::factory()->create();
+        $patient = Patient::factory()->create();
 
-        $this->actingAs($user)->post(route('queue.store'), [
-            'patient_name' => 'Cabdi Nuur',
-            'patient_phone' => '+252635555555',
-            'patient_age' => 42,
-            'complaint' => 'Lower back pain',
-        ])->assertRedirect(route('queue.index'));
-
-        $patient = Patient::query()->sole();
-
-        $this->assertSame('Cabdi Nuur', $patient->name);
-        $this->assertSame('+252635555555', $patient->phone);
-        $this->assertSame(42, $patient->age);
-
-        $this->assertDatabaseHas('visits', [
+        Visit::factory()->create([
             'patient_id' => $patient->id,
-            'status' => VisitStatus::InProgress->value,
+            'doctor_id' => null,
+            'visit_date' => today(),
+            'status' => VisitStatus::InProgress,
         ]);
+
+        $this->actingAs($user)
+            ->post(route('patients.visits.store', $patient), [
+                'complaint' => 'Second attempt',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('visits', 1);
     }
 
     public function test_a_waiting_visit_can_be_started_and_finished(): void
@@ -91,6 +92,36 @@ class VisitWorkflowTest extends TestCase
             'Paracetamol 500mg, 1 tablet three times daily for 3 days.',
             $visit->prescription_text,
         );
+    }
+
+    public function test_a_second_visit_cannot_be_started_while_one_is_in_progress(): void
+    {
+        $user = User::factory()->create();
+
+        Visit::factory()->create([
+            'doctor_id' => $user->id,
+            'visit_date' => today(),
+            'status' => VisitStatus::InProgress,
+        ]);
+
+        $waiting = Visit::factory()->create([
+            'doctor_id' => null,
+            'visit_date' => today(),
+            'status' => VisitStatus::InProgress,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('visits.start', $waiting))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertNull($waiting->fresh()->doctor_id);
+        $this->assertSame(VisitStatus::InProgress, $waiting->fresh()->status);
+
+        $this->actingAs($user)
+            ->get(route('doctor.index'))
+            ->assertOk()
+            ->assertSee('Finish the current visit to start another patient.');
     }
 
     public function test_invalid_visit_transitions_are_rejected_with_a_friendly_alert(): void
@@ -148,35 +179,5 @@ class VisitWorkflowTest extends TestCase
         $this->assertDatabaseCount('stock_movements', 0);
         $this->assertDatabaseCount('sales', 0);
         $this->assertDatabaseCount('sale_items', 0);
-    }
-
-    public function test_a_waiting_visit_can_be_cancelled_but_a_started_one_cannot(): void
-    {
-        $user = User::factory()->create();
-
-        $waiting = Visit::factory()->create([
-            'doctor_id' => null,
-            'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
-        ]);
-
-        $this->actingAs($user)
-            ->delete(route('queue.cancel', $waiting))
-            ->assertRedirect(route('queue.index'));
-
-        $this->assertDatabaseMissing('visits', ['id' => $waiting->id]);
-
-        $started = Visit::factory()->create([
-            'doctor_id' => $user->id,
-            'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
-        ]);
-
-        $this->actingAs($user)
-            ->delete(route('queue.cancel', $started))
-            ->assertRedirect()
-            ->assertSessionHas('error');
-
-        $this->assertDatabaseHas('visits', ['id' => $started->id]);
     }
 }

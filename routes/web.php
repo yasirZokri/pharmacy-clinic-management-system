@@ -6,7 +6,6 @@ use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\QueueController;
 use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,10 +34,8 @@ Route::middleware('auth')->group(function () {
     Route::get('stock', [StockController::class, 'index'])->name('stock.index');
 
     Route::resource('patients', PatientController::class);
-
-    Route::get('queue', [QueueController::class, 'index'])->name('queue.index');
-    Route::post('queue', [QueueController::class, 'store'])->name('queue.store');
-    Route::delete('queue/{visit}', [QueueController::class, 'cancel'])->name('queue.cancel');
+    Route::post('patients/{patient}/visit', [PatientController::class, 'storeVisit'])
+        ->name('patients.visits.store');
 
     Route::get('doctor', [DoctorController::class, 'index'])->name('doctor.index');
     Route::post('visits/{visit}/start', [DoctorController::class, 'start'])->name('visits.start');
