@@ -124,6 +124,36 @@ class VisitWorkflowTest extends TestCase
             ->assertSee('Finish the current visit to start another patient.');
     }
 
+    public function test_a_waiting_visit_can_be_cancelled_from_the_doctor_page(): void
+    {
+        $user = User::factory()->create();
+
+        $waiting = Visit::factory()->create([
+            'doctor_id' => null,
+            'visit_date' => today(),
+            'status' => VisitStatus::InProgress,
+        ]);
+
+        $active = Visit::factory()->create([
+            'doctor_id' => $user->id,
+            'visit_date' => today(),
+            'status' => VisitStatus::InProgress,
+        ]);
+
+        $this->actingAs($user)
+            ->delete(route('visits.cancel', $waiting))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('visits', ['id' => $waiting->id]);
+
+        $this->actingAs($user)
+            ->delete(route('visits.cancel', $active))
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('visits', ['id' => $active->id]);
+    }
+
     public function test_invalid_visit_transitions_are_rejected_with_a_friendly_alert(): void
     {
         $user = User::factory()->create();

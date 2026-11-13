@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CancelVisit;
 use App\Actions\FinishVisit;
 use App\Actions\StartVisit;
 use App\Enums\VisitStatus;
@@ -70,5 +71,16 @@ class DoctorController extends Controller
         }
 
         return redirect()->route('doctor.index')->with('status', 'Visit finished. You can print the prescription.');
+    }
+
+    public function cancel(Visit $visit, CancelVisit $cancelVisit): RedirectResponse
+    {
+        try {
+            $cancelVisit->execute($visit);
+        } catch (InvalidVisitTransitionException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return back()->with('status', 'Visit cancelled.');
     }
 }

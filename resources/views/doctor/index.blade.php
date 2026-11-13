@@ -145,11 +145,21 @@
                             <x-ui.badge :color="$visit->status->badgeColor()">{{ $visit->status->label() }}</x-ui.badge>
                         </x-ui.td>
                         <x-ui.td align="right">
-                            <form method="POST" action="{{ route('visits.start', $visit) }}">
-                                @csrf
+                            <div class="flex justify-end gap-2">
+                                <form method="POST" action="{{ route('visits.start', $visit) }}">
+                                    @csrf
 
-                                <x-ui.button type="submit" size="sm" :disabled="$current !== null">Start</x-ui.button>
-                            </form>
+                                    <x-ui.button type="submit" size="sm" :disabled="$current !== null">Start</x-ui.button>
+                                </form>
+
+                                <x-ui.confirm-button
+                                    :action="route('visits.cancel', $visit)"
+                                    method="DELETE"
+                                    message="Cancel this waiting visit?"
+                                >
+                                    Cancel
+                                </x-ui.confirm-button>
+                            </div>
                         </x-ui.td>
                     </tr>
                 @endforeach

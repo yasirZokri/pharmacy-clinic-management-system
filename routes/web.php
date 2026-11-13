@@ -40,6 +40,7 @@ Route::middleware('auth')->group(function () {
     Route::get('doctor', [DoctorController::class, 'index'])->name('doctor.index');
     Route::post('visits/{visit}/start', [DoctorController::class, 'start'])->name('visits.start');
     Route::post('visits/{visit}/finish', [DoctorController::class, 'finish'])->name('visits.finish');
+    Route::delete('visits/{visit}/cancel', [DoctorController::class, 'cancel'])->name('visits.cancel');
     Route::get('visits/{visit}/prescription', [PrescriptionController::class, 'show'])->name('visits.prescription');
 });
 
