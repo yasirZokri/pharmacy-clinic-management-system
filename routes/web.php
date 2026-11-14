@@ -6,6 +6,7 @@ use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PrescriptionController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,6 +33,10 @@ Route::middleware('auth')->group(function () {
         ->name('batches.write-off');
 
     Route::get('stock', [StockController::class, 'index'])->name('stock.index');
+
+    Route::get('sales/create', [SaleController::class, 'create'])->name('sales.create');
+    Route::get('sales/search', [SaleController::class, 'search'])->name('sales.search');
+    Route::post('sales', [SaleController::class, 'store'])->name('sales.store');
 
     Route::resource('patients', PatientController::class);
     Route::post('patients/{patient}/visit', [PatientController::class, 'storeVisit'])

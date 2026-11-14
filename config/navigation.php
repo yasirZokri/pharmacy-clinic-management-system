@@ -26,4 +26,9 @@ return [
         'route' => 'stock.index',
         'active' => 'stock.*',
     ],
+    [
+        'label' => 'Sales',
+        'route' => 'sales.create',
+        'active' => 'sales.*',
+    ],
 ];
