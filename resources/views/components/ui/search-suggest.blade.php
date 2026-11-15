@@ -174,7 +174,7 @@
                 <div
                     x-show="open"
                     x-cloak
-                    class="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg"
+                    class="absolute z-50 mt-1 w-full overflow-hidden rounded-md border border-gray-200 bg-white shadow-lg"
                 >
                     <template x-for="(suggestion, index) in suggestions" :key="suggestion.id">
                         <button
