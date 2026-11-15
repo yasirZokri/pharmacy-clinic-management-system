@@ -15,33 +15,11 @@ class DashboardController extends Controller
     {
         $today = today();
 
-        $lowStock = Product::query()
-            ->withStock()
-            ->lowStock()
-            ->orderBy('current_stock')
-            ->limit(5)
-            ->get();
-
-        $nearExpiryBatches = Batch::query()
-            ->nearExpiry()
-            ->with('product')
-            ->orderBy('expiry_date')
-            ->orderBy('id')
-            ->limit(5)
-            ->get();
-
-        $expiredBatches = Batch::query()
-            ->expired()
-            ->with('product')
-            ->orderBy('expiry_date')
-            ->orderBy('id')
-            ->limit(5)
-            ->get();
-
         return view('dashboard', [
             'stats' => [
                 'sales_total' => (float) Sale::query()->whereDate('sold_at', $today)->sum('total_amount'),
                 'sales_count' => Sale::query()->whereDate('sold_at', $today)->count(),
+                'visits_today' => Visit::query()->whereDate('visit_date', $today)->count(),
                 'waiting' => Visit::query()
                     ->whereDate('visit_date', $today)
                     ->where('status', VisitStatus::InProgress)
@@ -56,9 +34,6 @@ class DashboardController extends Controller
                 'near_expiry' => Batch::query()->nearExpiry()->count(),
                 'expired' => Batch::query()->expired()->count(),
             ],
-            'lowStock' => $lowStock,
-            'nearExpiryBatches' => $nearExpiryBatches,
-            'expiredBatches' => $expiredBatches,
         ]);
     }
 }

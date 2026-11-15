@@ -53,7 +53,7 @@ class DashboardTest extends TestCase
         $this->assertSame(2, $stats['sales_count']);
     }
 
-    public function test_waiting_card_counts_only_todays_unassigned_in_progress_visits(): void
+    public function test_waiting_and_visits_today_count_only_todays_visits(): void
     {
         $user = User::factory()->create();
         $doctor = User::factory()->create();
@@ -87,6 +87,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->viewData('stats');
 
+        $this->assertSame(3, $stats['visits_today']);
         $this->assertSame(1, $stats['waiting']);
         $this->assertSame(1, $stats['in_progress']);
     }
@@ -98,7 +99,7 @@ class DashboardTest extends TestCase
         $low = Product::factory()->create(['reorder_level' => 50]);
         $this->batch($low, 10, today()->addYear()->toDateString());
 
-        $empty = Product::factory()->create(['reorder_level' => 10]);
+        Product::factory()->create(['reorder_level' => 10]);
 
         $healthy = Product::factory()->create(['reorder_level' => 5]);
         $this->batch($healthy, 100, today()->addYear()->toDateString());
@@ -121,63 +122,7 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $stats['expired']);
     }
 
-    public function test_attention_lists_are_limited_to_five_rows_and_ordered(): void
-    {
-        $user = User::factory()->create();
-
-        foreach ([5, 4, 3, 2, 1, 0] as $quantity) {
-            $product = Product::factory()->create([
-                'name' => "Low stock {$quantity}",
-                'reorder_level' => 10,
-            ]);
-
-            if ($quantity > 0) {
-                $this->batch($product, $quantity, today()->addYear()->toDateString());
-            }
-        }
-
-        $nearExpiryDates = [];
-
-        foreach ([10, 20, 30, 40, 50, 60] as $days) {
-            $product = Product::factory()->create(['reorder_level' => 1]);
-            $expiry = today()->addDays($days)->toDateString();
-            $this->batch($product, 100, $expiry);
-            $nearExpiryDates[] = $expiry;
-        }
-
-        $expiredDates = [];
-
-        foreach ([-60, -50, -40, -30, -20, -10] as $days) {
-            $product = Product::factory()->create(['reorder_level' => 1]);
-            $this->batch($product, 100, today()->addYear()->toDateString());
-            $expiry = today()->addDays($days)->toDateString();
-            $this->batch($product, 100, $expiry);
-            $expiredDates[] = $expiry;
-        }
-
-        $response = $this->actingAs($user)->get(route('dashboard'))->assertOk();
-
-        $lowStock = $response->viewData('lowStock');
-        $nearExpiryBatches = $response->viewData('nearExpiryBatches');
-        $expiredBatches = $response->viewData('expiredBatches');
-
-        $this->assertCount(5, $lowStock);
-        $this->assertSame([0, 1, 2, 3, 4], $lowStock->pluck('current_stock')->map(fn ($value) => (int) $value)->all());
-
-        $this->assertCount(5, $nearExpiryBatches);
-        $this->assertSame(
-            array_slice($nearExpiryDates, 0, 5),
-            $nearExpiryBatches->pluck('expiry_date')->map->toDateString()->all(),
-        );
-
-        $this->assertCount(5, $expiredBatches);
-        $this->assertSame(
-            array_slice($expiredDates, 0, 5),
-            $expiredBatches->pluck('expiry_date')->map->toDateString()->all(),
-        );
-    }
-
-    public function test_dashboard_requires_login_and_shows_empty_states_without_data(): void
+    public function test_dashboard_requires_login_and_shows_zero_values_without_data(): void
     {
         $this->get(route('dashboard'))->assertRedirect(route('login'));
 
@@ -189,12 +134,12 @@ class DashboardTest extends TestCase
 
         $this->assertSame(0.0, $stats['sales_total']);
         $this->assertSame(0, $stats['sales_count']);
+        $this->assertSame(0, $stats['visits_today']);
         $this->assertSame(0, $stats['waiting']);
+        $this->assertSame(0, $stats['in_progress']);
         $this->assertSame(0, $stats['low_stock']);
         $this->assertSame(0, $stats['near_expiry']);
         $this->assertSame(0, $stats['expired']);
-
-        $response->assertSee('Nothing needs attention');
     }
 
     private function batch(Product $product, int $quantity, string $expiryDate): Batch
