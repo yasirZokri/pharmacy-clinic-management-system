@@ -37,6 +37,21 @@ class Product extends Model
         $query->when($search, fn (Builder $query, string $search) => $query->where('name', 'like', "%{$search}%"));
     }
 
+    public function scopeSearchByName(Builder $query, ?string $search): void
+    {
+        $term = trim((string) $search);
+
+        if ($term === '') {
+            return;
+        }
+
+        $escaped = addcslashes($term, '\\%_');
+
+        $query->where('name', 'like', "%{$escaped}%")
+            ->orderByRaw('case when name like ? then 0 else 1 end', ["{$escaped}%"])
+            ->orderBy('name');
+    }
+
     public function scopeWithStock(Builder $query): void
     {
         $query->withSum([

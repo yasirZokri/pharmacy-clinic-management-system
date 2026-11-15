@@ -7,7 +7,13 @@
 
     <x-ui.card>
         <div class="mb-4">
-            <x-ui.search-bar :action="route('products.index')" placeholder="Search products by name" />
+            <x-ui.search-suggest
+                :endpoint="route('products.suggest')"
+                :action="route('products.index')"
+                mode="products"
+                :value="$search"
+                placeholder="Search products by name"
+            />
         </div>
 
         @if ($products->isEmpty())

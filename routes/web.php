@@ -21,6 +21,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    Route::get('products/suggest', [ProductController::class, 'suggest'])->name('products.suggest');
     Route::resource('products', ProductController::class)->except(['show', 'destroy']);
     Route::patch('products/{product}/toggle-active', [ProductController::class, 'toggleActive'])
         ->name('products.toggle-active');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,12 +16,18 @@ class ProductController extends Controller
     {
         $search = $request->string('search')->toString();
 
-        $products = Product::query()
-            ->search($search)
+        $query = Product::query();
+
+        if ($request->boolean('exact') && $search !== '') {
+            $query->where('name', $search);
+        } else {
+            $query->searchByName($search);
+        }
+
+        $products = $query
             ->withStock()
             ->withNearestExpiry()
             ->withExpiredStock()
-            ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
@@ -28,6 +35,18 @@ class ProductController extends Controller
             'products' => $products,
             'search' => $search,
         ]);
+    }
+
+    public function suggest(Request $request): JsonResponse
+    {
+        $search = $request->string('search')->toString();
+
+        $products = Product::query()
+            ->searchByName($search)
+            ->limit(8)
+            ->get(['id', 'name']);
+
+        return response()->json(['suggestions' => $products]);
     }
 
     public function create(): View

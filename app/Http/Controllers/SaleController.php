@@ -27,21 +27,20 @@ class SaleController extends Controller
     {
         $search = trim($request->string('search')->toString());
 
-        if (mb_strlen($search) < 2) {
-            return response()->json(['products' => []]);
+        if ($search === '') {
+            return response()->json(['suggestions' => []]);
         }
 
         $products = Product::query()
             ->where('is_active', true)
-            ->search($search)
+            ->searchByName($search)
             ->withStock()
             ->withExpiredStock()
-            ->orderBy('name')
-            ->limit(20)
+            ->limit(8)
             ->get();
 
         return response()->json([
-            'products' => $products->map(fn (Product $product) => $this->productData($product))->values(),
+            'suggestions' => $products->map(fn (Product $product) => $this->productData($product))->values(),
         ]);
     }
 

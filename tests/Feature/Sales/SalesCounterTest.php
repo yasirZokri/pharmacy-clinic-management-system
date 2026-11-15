@@ -32,7 +32,7 @@ class SalesCounterTest extends TestCase
             ->getJson(route('sales.search', ['search' => 'amox']))
             ->assertOk();
 
-        $products = collect($response->json('products'))->keyBy('id');
+        $products = collect($response->json('suggestions'))->keyBy('id');
 
         $this->assertCount(3, $products);
         $this->assertArrayNotHasKey($inactive->id, $products->all());
@@ -48,9 +48,9 @@ class SalesCounterTest extends TestCase
         $this->assertSame('Only expired stock', $products[$expiredOnly->id]['reason']);
 
         $this->actingAs($user)
-            ->getJson(route('sales.search', ['search' => 'a']))
+            ->getJson(route('sales.search', ['search' => '']))
             ->assertOk()
-            ->assertJsonCount(0, 'products');
+            ->assertJsonCount(0, 'suggestions');
     }
 
     public function test_selling_by_unit_deducts_the_correct_quantity(): void

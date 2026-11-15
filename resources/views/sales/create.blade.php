@@ -9,7 +9,6 @@
         window.salesPageData = {{ Js::from([
             'cart' => $initialCart,
             'currency' => config('pharmacy.currency.symbol'),
-            'searchUrl' => route('sales.search'),
         ]) }};
     </script>
 
@@ -17,20 +16,11 @@
         x-data="{
             cart: window.salesPageData.cart,
             currency: window.salesPageData.currency,
-            searchUrl: window.salesPageData.searchUrl,
-            term: '',
-            results: [],
-            loading: false,
-            searched: false,
-            requestId: 0,
             money(value) {
                 return this.currency + new Intl.NumberFormat('en-US', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                 }).format(Number(value || 0));
-            },
-            price(value) {
-                return value === null ? '—' : this.money(value);
             },
             unitsFor(line) {
                 const quantity = Number(line.quantity || 0);
@@ -89,89 +79,18 @@
             grandTotal() {
                 return this.cart.reduce((total, line) => total + this.lineTotal(line), 0);
             },
-            searchProducts() {
-                const term = this.term.trim();
-
-                if (term.length < 2) {
-                    this.results = [];
-                    this.searched = false;
-                    this.loading = false;
-
-                    return;
-                }
-
-                const requestId = ++this.requestId;
-                this.loading = true;
-
-                fetch(this.searchUrl + '?search=' + encodeURIComponent(term), {
-                    headers: { Accept: 'application/json' },
-                })
-                    .then((response) => response.json())
-                    .then((data) => {
-                        if (requestId !== this.requestId) {
-                            return;
-                        }
-
-                        this.results = data.products;
-                        this.searched = true;
-                    })
-                    .catch(() => {
-                        if (requestId !== this.requestId) {
-                            return;
-                        }
-
-                        this.results = [];
-                        this.searched = true;
-                    })
-                    .finally(() => {
-                        if (requestId === this.requestId) {
-                            this.loading = false;
-                        }
-                    });
-            },
         }"
+        @product-selected="add($event.detail)"
     >
         <x-ui.card class="mb-6">
             <x-slot:header>Find a medicine</x-slot:header>
 
-            <label for="sales-search" class="block text-sm font-medium text-gray-700">Search by name</label>
-            <input
-                id="sales-search"
-                type="search"
-                x-model="term"
-                @input.debounce.300ms="searchProducts()"
-                placeholder="Type at least 2 characters"
-                autocomplete="off"
-                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm"
-            >
-
-            <p x-show="loading" class="mt-3 text-sm text-gray-500">Searching…</p>
-
-            <p x-show="searched && ! loading && results.length === 0" class="mt-3 text-sm text-gray-500">
-                No active products match your search.
-            </p>
-
-            <ul x-show="results.length > 0" class="mt-3 divide-y divide-gray-100 rounded-md border border-gray-200">
-                <template x-for="product in results" :key="product.id">
-                    <li class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between" :class="! product.available && 'bg-gray-50'">
-                        <div>
-                            <p class="text-sm font-medium text-gray-900" x-text="product.name"></p>
-
-                            <p class="mt-1 text-xs text-gray-500">
-                                <span>Stock: </span><span x-text="product.stock"></span>
-                                <span> &middot; Unit </span><span x-text="price(product.unit_price)"></span>
-                                <span> &middot; Pack </span><span x-text="price(product.pack_price)"></span>
-                            </p>
-
-                            <p x-show="! product.available" class="mt-1 text-xs font-medium text-red-600" x-text="product.reason"></p>
-                        </div>
-
-                        <x-ui.button type="button" variant="success" size="sm" x-bind:disabled="! canAdd(product)" @click="add(product)">
-                            Add
-                        </x-ui.button>
-                    </li>
-                </template>
-            </ul>
+            <x-ui.search-suggest
+                :endpoint="route('sales.search')"
+                mode="sales"
+                placeholder="Search by medicine name"
+                :currency="config('pharmacy.currency.symbol')"
+            />
         </x-ui.card>
 
         <form method="POST" action="{{ route('sales.store') }}">
