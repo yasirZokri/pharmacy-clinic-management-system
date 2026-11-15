@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DiscardStock;
 use App\Actions\ReceiveStock;
 use App\Actions\WriteOffStock;
 use App\Enums\StockMovementType;
 use App\Exceptions\InvalidStockQuantityException;
+use App\Http\Requests\DiscardStockRequest;
 use App\Http\Requests\ReceiveBatchRequest;
 use App\Http\Requests\WriteOffRequest;
 use App\Models\Batch;
@@ -44,6 +46,25 @@ class BatchController extends Controller
         }
 
         return back()->with('status', 'Stock received.');
+    }
+
+    public function discardStock(
+        DiscardStockRequest $request,
+        Product $product,
+        DiscardStock $discardStock,
+    ): RedirectResponse {
+        $quantity = $discardStock->forProduct(
+            $product,
+            $request->movementType(),
+            $request->user()->id,
+            $request->movementNote(),
+        );
+
+        if ($quantity === 0) {
+            return back()->with('info', 'There is no stock to discard for this product.');
+        }
+
+        return back()->with('status', "Discarded {$quantity} units from {$product->name}.");
     }
 
     public function writeOff(WriteOffRequest $request, Batch $batch): RedirectResponse

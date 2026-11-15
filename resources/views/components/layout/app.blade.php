@@ -48,6 +48,10 @@
                         <x-ui.alert variant="error" :message="session('error')" />
                     @endif
 
+                    @if (session('info'))
+                        <x-ui.alert variant="info" :message="session('info')" />
+                    @endif
+
                     {{ $slot }}
                 </main>
             </div>

@@ -31,10 +31,14 @@ Route::middleware('auth')->group(function () {
         ->name('products.batches.index');
     Route::post('products/{product}/batches', [BatchController::class, 'store'])
         ->name('products.batches.store');
+    Route::post('products/{product}/discard-stock', [BatchController::class, 'discardStock'])
+        ->name('products.discard-stock');
     Route::post('batches/{batch}/write-off', [BatchController::class, 'writeOff'])
         ->name('batches.write-off');
 
     Route::get('stock', [StockController::class, 'index'])->name('stock.index');
+    Route::post('stock/discard-expired', [StockController::class, 'discardExpired'])
+        ->name('stock.discard-expired');
 
     Route::get('sales/create', [SaleController::class, 'create'])->name('sales.create');
     Route::get('sales/search', [SaleController::class, 'search'])->name('sales.search');

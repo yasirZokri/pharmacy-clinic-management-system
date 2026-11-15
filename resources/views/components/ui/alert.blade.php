@@ -4,6 +4,7 @@
     $variants = [
         'success' => 'border-primary-200 bg-primary-50 text-primary-800',
         'error' => 'border-red-200 bg-red-50 text-red-700',
+        'info' => 'border-sky-200 bg-sky-50 text-sky-800',
     ];
 @endphp
 

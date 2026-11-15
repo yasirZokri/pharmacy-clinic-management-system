@@ -35,6 +35,17 @@
                     {{ $label }}
                 </x-ui.button>
             @endforeach
+
+            @if ($filter === 'expired' && $expiredSummary['batches'] > 0)
+                <x-ui.discard-button
+                    name="discard-expired-stock"
+                    :action="route('stock.discard-expired')"
+                    title="Discard all expired stock"
+                    :warning="'This will remove '.$expiredSummary['quantity'].' units from '.$expiredSummary['batches'].' expired batches that still have stock.'"
+                    label="Discard all expired"
+                    default-reason="expired"
+                />
+            @endif
         </div>
 
         @if ($products->isEmpty())

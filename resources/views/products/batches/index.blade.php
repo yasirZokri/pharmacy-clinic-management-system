@@ -1,6 +1,19 @@
+@php($totalRemaining = $batches->sum('quantity_remaining'))
+
 <x-layout.app>
     <x-ui.page-header :title="$product->name" :subtitle="'Units per pack: '.$product->units_per_pack.' · Current stock: '.(int) $product->current_stock.' units · Reorder level: '.$product->reorder_level">
         <x-slot:actions>
+            @if ($totalRemaining > 0)
+                <x-ui.discard-button
+                    name="discard-all-stock"
+                    :action="route('products.discard-stock', $product)"
+                    title="Discard all stock"
+                    :warning="'This will remove the full remaining stock for '.$product->name.': '.$totalRemaining.' units.'"
+                    label="Discard all stock"
+                    default-reason="damaged"
+                />
+            @endif
+
             <x-ui.button :href="route('products.index')" variant="secondary">Back to products</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
