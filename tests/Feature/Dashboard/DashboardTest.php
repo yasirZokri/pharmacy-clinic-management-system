@@ -4,6 +4,8 @@ namespace Tests\Feature\Dashboard;
 
 use App\Enums\VisitStatus;
 use App\Models\Batch;
+use App\Models\Debt;
+use App\Models\DebtPayment;
 use App\Models\Patient;
 use App\Models\Product;
 use App\Models\Sale;
@@ -122,6 +124,78 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $stats['expired']);
     }
 
+    public function test_income_cards_count_only_money_received_today(): void
+    {
+        $user = User::factory()->create();
+        $patient = Patient::factory()->create();
+        $debt = Debt::factory()->create(['patient_id' => $patient->id, 'amount' => 100, 'paid_amount' => 15]);
+
+        Sale::factory()->create([
+            'user_id' => $user->id,
+            'total_amount' => 100,
+            'paid_amount' => 40,
+            'sold_at' => today()->setTime(10, 0),
+        ]);
+
+        Sale::factory()->create([
+            'user_id' => $user->id,
+            'total_amount' => 500,
+            'paid_amount' => 500,
+            'sold_at' => today()->subDay()->setTime(10, 0),
+        ]);
+
+        Visit::factory()->create([
+            'patient_id' => $patient->id,
+            'doctor_id' => $user->id,
+            'visit_date' => today()->toDateString(),
+            'status' => VisitStatus::Finished,
+            'consultation_fee' => 50,
+            'consultation_paid' => 30,
+        ]);
+
+        Visit::factory()->create([
+            'patient_id' => $patient->id,
+            'doctor_id' => $user->id,
+            'visit_date' => today()->toDateString(),
+            'status' => VisitStatus::InProgress,
+            'consultation_fee' => 50,
+            'consultation_paid' => 50,
+        ]);
+
+        Visit::factory()->create([
+            'patient_id' => $patient->id,
+            'doctor_id' => $user->id,
+            'visit_date' => today()->subDay()->toDateString(),
+            'status' => VisitStatus::Finished,
+            'consultation_fee' => 80,
+            'consultation_paid' => 80,
+        ]);
+
+        DebtPayment::factory()->create([
+            'debt_id' => $debt->id,
+            'user_id' => $user->id,
+            'amount' => 15,
+            'paid_at' => today()->setTime(11, 0),
+        ]);
+
+        DebtPayment::factory()->create([
+            'debt_id' => $debt->id,
+            'user_id' => $user->id,
+            'amount' => 50,
+            'paid_at' => today()->subDay()->setTime(11, 0),
+        ]);
+
+        $stats = $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->viewData('stats');
+
+        $this->assertSame(40.0, $stats['sales_total']);
+        $this->assertSame(1, $stats['sales_count']);
+        $this->assertSame(30.0, $stats['consultation_income']);
+        $this->assertSame(15.0, $stats['debt_payments_received']);
+    }
+
     public function test_dashboard_requires_login_and_shows_zero_values_without_data(): void
     {
         $this->get(route('dashboard'))->assertRedirect(route('login'));
@@ -134,6 +208,8 @@ class DashboardTest extends TestCase
 
         $this->assertSame(0.0, $stats['sales_total']);
         $this->assertSame(0, $stats['sales_count']);
+        $this->assertSame(0.0, $stats['consultation_income']);
+        $this->assertSame(0.0, $stats['debt_payments_received']);
         $this->assertSame(0, $stats['visits_today']);
         $this->assertSame(0, $stats['waiting']);
         $this->assertSame(0, $stats['in_progress']);
