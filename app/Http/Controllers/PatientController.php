@@ -100,6 +100,13 @@ class PatientController extends Controller
 
     public function destroy(Patient $patient): RedirectResponse
     {
+        if ($patient->debts()->open()->exists()) {
+            return back()->with(
+                'error',
+                "{$patient->name} has an unpaid debt. Record the payment before deleting this patient.",
+            );
+        }
+
         $patient->delete();
 
         return redirect()->route('patients.index')->with('status', 'Patient deleted.');

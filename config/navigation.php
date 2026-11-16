@@ -31,4 +31,9 @@ return [
         'route' => 'sales.create',
         'active' => 'sales.*',
     ],
+    [
+        'label' => 'Debts',
+        'route' => 'debts.index',
+        'active' => 'debts.*',
+    ],
 ];

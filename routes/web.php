@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BatchController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DebtController;
 use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PrescriptionController;
@@ -47,6 +48,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('patients/suggest', [PatientController::class, 'suggest'])->name('patients.suggest');
     Route::post('patients/quick', [PatientController::class, 'quickStore'])->name('patients.quick-store');
+
+    Route::get('debts', [DebtController::class, 'index'])->name('debts.index');
+    Route::get('debts/{patient}', [DebtController::class, 'show'])->name('debts.show');
+    Route::post('debts/{debt}/payments', [DebtController::class, 'storePayment'])->name('debts.payments.store');
 
     Route::resource('patients', PatientController::class);
     Route::post('patients/{patient}/visit', [PatientController::class, 'storeVisit'])
