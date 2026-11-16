@@ -44,6 +44,9 @@ Route::middleware('auth')->group(function () {
     Route::get('sales/search', [SaleController::class, 'search'])->name('sales.search');
     Route::post('sales', [SaleController::class, 'store'])->name('sales.store');
 
+    Route::get('patients/suggest', [PatientController::class, 'suggest'])->name('patients.suggest');
+    Route::post('patients/quick', [PatientController::class, 'quickStore'])->name('patients.quick-store');
+
     Route::resource('patients', PatientController::class);
     Route::post('patients/{patient}/visit', [PatientController::class, 'storeVisit'])
         ->name('patients.visits.store');

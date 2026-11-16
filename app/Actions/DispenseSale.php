@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\DebtSource;
 use App\Enums\DebtStatus;
 use App\Enums\StockMovementType;
 use App\Exceptions\InsufficientStockException;
@@ -101,7 +102,7 @@ class DispenseSale
 
             $paid = round($paidAmount, 2);
 
-            if ($paid > $total) {
+            if ($paid > $total || $paid < 0) {
                 throw new InvalidPaymentException('Paid amount cannot exceed the sale total.');
             }
 
@@ -118,6 +119,7 @@ class DispenseSale
                 Debt::create([
                     'patient_id' => $patientId,
                     'sale_id' => $sale->id,
+                    'source' => DebtSource::Sale,
                     'amount' => round($total - $paid, 2),
                     'paid_amount' => 0,
                     'status' => DebtStatus::Unpaid,

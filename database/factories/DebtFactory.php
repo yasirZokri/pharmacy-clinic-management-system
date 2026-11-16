@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\DebtSource;
 use App\Enums\DebtStatus;
 use App\Models\Debt;
 use App\Models\Patient;
@@ -17,6 +18,8 @@ class DebtFactory extends Factory
         return [
             'patient_id' => Patient::factory(),
             'sale_id' => null,
+            'visit_id' => null,
+            'source' => DebtSource::Sale,
             'amount' => fake()->randomFloat(2, 1, 500),
             'paid_amount' => 0,
             'status' => DebtStatus::Unpaid,
