@@ -22,7 +22,7 @@
                 </p>
             </div>
 
-            <form method="POST" action="{{ route('visits.finish', $current) }}" class="mt-4">
+            <form id="finish-visit-form" method="POST" action="{{ route('visits.finish', $current) }}" class="mt-4">
                 @csrf
 
                 <x-form.textarea
@@ -35,12 +35,28 @@
                 />
 
                 <div class="mt-4 flex flex-wrap gap-2">
-                    <x-ui.button type="submit">Finish visit</x-ui.button>
+                    <x-ui.button type="button" @click="$dispatch('open-modal', 'finish-payment')">
+                        Finish visit
+                    </x-ui.button>
                     <x-ui.button :href="route('patients.show', $current->patient)" variant="secondary">
                         Open patient record
                     </x-ui.button>
                 </div>
             </form>
+
+            <x-ui.payment-modal
+                name="finish-payment"
+                title="Consultation payment"
+                :total="(float) config('pharmacy.consultation_fee', 0)"
+                :action="route('visits.finish', $current)"
+                form-id="finish-visit-form"
+                :patient="$current->patient"
+                :editable-total="true"
+                total-name="consultation_fee"
+                total-label="Consultation fee"
+                submit-label="Finish visit"
+                :show="$errors->any()"
+            />
         </x-ui.card>
     @endif
 

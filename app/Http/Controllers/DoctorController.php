@@ -6,6 +6,7 @@ use App\Actions\CancelVisit;
 use App\Actions\FinishVisit;
 use App\Actions\StartVisit;
 use App\Enums\VisitStatus;
+use App\Exceptions\InvalidPaymentException;
 use App\Exceptions\InvalidVisitTransitionException;
 use App\Http\Requests\FinishVisitRequest;
 use App\Models\Visit;
@@ -64,13 +65,30 @@ class DoctorController extends Controller
 
     public function finish(FinishVisitRequest $request, Visit $visit, FinishVisit $finishVisit): RedirectResponse
     {
+        $fee = round((float) ($request->validated('consultation_fee') ?? config('pharmacy.consultation_fee', 0)), 2);
+        $paid = $request->validated('payment_status') === 'credit'
+            ? round((float) ($request->validated('paid_now') ?? 0), 2)
+            : $fee;
+
         try {
-            $finishVisit->execute($visit, $request->string('prescription_text')->toString());
-        } catch (InvalidVisitTransitionException $exception) {
+            $finishVisit->execute(
+                $visit,
+                $request->string('prescription_text')->toString(),
+                $fee,
+                $paid,
+            );
+        } catch (InvalidVisitTransitionException|InvalidPaymentException $exception) {
             return back()->with('error', $exception->getMessage());
         }
 
-        return redirect()->route('doctor.index')->with('status', 'Visit finished. You can print the prescription.');
+        $message = 'Visit finished. You can print the prescription.';
+
+        if ($fee > $paid) {
+            $remaining = round($fee - $paid, 2);
+            $message .= ' Consultation debt: '.config('pharmacy.currency.symbol').number_format($remaining, 2).'.';
+        }
+
+        return redirect()->route('doctor.index')->with('status', $message);
     }
 
     public function cancel(Visit $visit, CancelVisit $cancelVisit): RedirectResponse
