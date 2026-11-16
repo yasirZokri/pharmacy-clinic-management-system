@@ -7,6 +7,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidPaymentException;
 use App\Exceptions\InvalidStockQuantityException;
 use App\Exceptions\MissingProductPriceException;
+use App\Exceptions\PatientRequiredException;
 use App\Http\Requests\StoreSaleRequest;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
@@ -18,8 +19,11 @@ class SaleController extends Controller
 {
     public function create(): View
     {
+        $initialCart = $this->initialCart();
+
         return view('sales.create', [
-            'initialCart' => $this->initialCart(),
+            'initialCart' => $initialCart,
+            'initialTotal' => $this->totalForCart($initialCart),
         ]);
     }
 
@@ -44,9 +48,70 @@ class SaleController extends Controller
         ]);
     }
 
+    public function quote(StoreSaleRequest $request): JsonResponse
+    {
+        $result = $this->recalculate($request->validated('items'));
+
+        if (is_string($result)) {
+            return response()->json(['message' => $result], 422);
+        }
+
+        return response()->json(['total' => $result['total']]);
+    }
+
     public function store(StoreSaleRequest $request, DispenseSale $dispenseSale): RedirectResponse
     {
-        $items = $request->validated('items');
+        $result = $this->recalculate($request->validated('items'));
+
+        if (is_string($result)) {
+            return back()->withInput()->with('error', $result);
+        }
+
+        $paymentStatus = $request->validated('payment_status') ?? 'paid';
+        $paidNow = round((float) ($request->validated('paid_now') ?? 0), 2);
+        $patientId = null;
+
+        if ($paymentStatus === 'credit') {
+            $patientId = (int) $request->validated('patient_id');
+
+            if ($paidNow >= $result['total']) {
+                return back()->withInput()->withErrors([
+                    'paid_now' => 'Paid now must be less than the sale total when paying on credit.',
+                ]);
+            }
+        }
+
+        $paidAmount = $paymentStatus === 'credit' ? $paidNow : $result['total'];
+
+        try {
+            $sale = $dispenseSale->execute(
+                $request->user()->id,
+                $patientId,
+                null,
+                $result['items'],
+                $paidAmount,
+            );
+        } catch (InsufficientStockException|InvalidPaymentException|InvalidStockQuantityException|MissingProductPriceException|PatientRequiredException $exception) {
+            return back()->withInput()->with('error', $exception->getMessage());
+        }
+
+        $remaining = round((float) $sale->total_amount - (float) $sale->paid_amount, 2);
+        $symbol = config('pharmacy.currency.symbol');
+
+        $message = $remaining > 0
+            ? 'Sale completed on credit. Paid now: '.$symbol.number_format((float) $sale->paid_amount, 2)
+                .'. Remaining debt: '.$symbol.number_format($remaining, 2).'.'
+            : 'Sale completed. Total: '.$symbol.number_format((float) $sale->total_amount, 2).'.';
+
+        return redirect()->route('sales.create')->with('status', $message);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $items
+     * @return array{items: array<int, array<string, mixed>>, total: float}|string
+     */
+    private function recalculate(array $items): array|string
+    {
         $products = Product::query()
             ->whereIn('id', collect($items)->pluck('product_id'))
             ->get()
@@ -57,12 +122,17 @@ class SaleController extends Controller
 
         foreach ($items as $item) {
             $product = $products->get($item['product_id']);
+
+            if ($product === null) {
+                return 'One of the selected products is no longer available.';
+            }
+
             $quantity = (int) $item['quantity'];
             $units = $item['mode'] === 'pack' ? $quantity * $product->units_per_pack : $quantity;
             $unitPrice = $this->unitPrice($product);
 
             if ($unitPrice === null) {
-                return back()->withInput()->with('error', "{$product->name} has no price set and cannot be sold.");
+                return "{$product->name} has no price set and cannot be sold.";
             }
 
             $actionItems[] = ['product_id' => $product->id, 'quantity' => $units];
@@ -70,25 +140,20 @@ class SaleController extends Controller
         }
 
         if ($actionItems === []) {
-            return back()->withInput()->with('error', 'None of the selected products can be sold.');
+            return 'None of the selected products can be sold.';
         }
 
-        try {
-            $sale = $dispenseSale->execute(
-                $request->user()->id,
-                null,
-                null,
-                $actionItems,
-                $total,
-            );
-        } catch (InsufficientStockException|InvalidPaymentException|InvalidStockQuantityException|MissingProductPriceException $exception) {
-            return back()->withInput()->with('error', $exception->getMessage());
-        }
+        return ['items' => $actionItems, 'total' => $total];
+    }
 
-        return redirect()->route('sales.create')->with(
-            'status',
-            'Sale completed. Total: '.config('pharmacy.currency.symbol').number_format((float) $sale->total_amount, 2).'.',
-        );
+    /**
+     * @param  array<int, array<string, mixed>>  $cart
+     */
+    private function totalForCart(array $cart): float
+    {
+        return round((float) collect($cart)->sum(
+            fn (array $line) => $line['quantity'] * ($line['mode'] === 'pack' ? $line['pack_price'] : $line['unit_price']),
+        ), 2);
     }
 
     /**

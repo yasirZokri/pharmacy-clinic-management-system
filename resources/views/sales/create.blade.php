@@ -8,6 +8,7 @@
     <script>
         window.salesPageData = {{ Js::from([
             'cart' => $initialCart,
+            'initialTotal' => $initialTotal,
             'currency' => config('pharmacy.currency.symbol'),
         ]) }};
     </script>
@@ -16,6 +17,41 @@
         x-data="{
             cart: window.salesPageData.cart,
             currency: window.salesPageData.currency,
+            payableTotal: window.salesPageData.initialTotal,
+            quoteEndpoint: @js(route('sales.quote')),
+            quoting: false,
+            quoteError: '',
+            async openPayment() {
+                this.quoteError = '';
+                this.quoting = true;
+
+                try {
+                    const response = await fetch(this.quoteEndpoint, {
+                        method: 'POST',
+                        headers: {
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                        },
+                        body: new FormData(this.$refs.saleForm),
+                    });
+
+                    const data = await response.json();
+
+                    if (! response.ok) {
+                        this.quoteError = data.message || 'The total could not be calculated.';
+
+                        return;
+                    }
+
+                    this.payableTotal = Number(data.total);
+                    this.$dispatch('payment-total', { name: 'sale-payment', total: this.payableTotal });
+                    this.$dispatch('open-modal', 'sale-payment');
+                } catch (error) {
+                    this.quoteError = 'The total could not be calculated.';
+                } finally {
+                    this.quoting = false;
+                }
+            },
             money(value) {
                 return this.currency + new Intl.NumberFormat('en-US', {
                     minimumFractionDigits: 2,
@@ -82,6 +118,13 @@
         }"
         @product-selected="add($event.detail)"
     >
+        <div
+            x-show="quoteError"
+            x-cloak
+            class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            x-text="quoteError"
+        ></div>
+
         <x-ui.card class="mb-6">
             <x-slot:header>Find a medicine</x-slot:header>
 
@@ -93,7 +136,7 @@
             />
         </x-ui.card>
 
-        <form method="POST" action="{{ route('sales.store') }}">
+        <form id="sale-form" x-ref="saleForm" method="POST" action="{{ route('sales.store') }}">
             @csrf
 
             <x-ui.card>
@@ -169,19 +212,30 @@
                 </div>
 
                 <div class="mt-6 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p class="text-sm text-gray-500">Payment is collected in full at the counter.</p>
+                    <p class="text-sm text-gray-500">Payment is collected after the sale is confirmed.</p>
 
                     <div class="flex flex-wrap items-center gap-4">
                         <p class="text-base font-semibold text-gray-900">
                             Total <span class="ml-1 text-primary-700" x-text="money(grandTotal())"></span>
                         </p>
 
-                        <x-ui.button type="submit" variant="success" x-bind:disabled="cart.length === 0">
-                            Confirm sale
+                        <x-ui.button type="button" variant="success" x-bind:disabled="cart.length === 0 || quoting" @click="openPayment()">
+                            <span x-text="quoting ? 'Calculating...' : 'Confirm sale'"></span>
                         </x-ui.button>
                     </div>
                 </div>
             </x-ui.card>
         </form>
+
+        <x-ui.payment-modal
+            name="sale-payment"
+            title="Sale payment"
+            :total="$initialTotal"
+            :action="route('sales.store')"
+            form-id="sale-form"
+            total-label="Sale total"
+            submit-label="Confirm sale"
+            :show="$errors->any() && $initialCart !== []"
+        />
     </div>
 </x-layout.app>

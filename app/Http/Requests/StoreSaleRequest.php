@@ -26,6 +26,14 @@ class StoreSaleRequest extends FormRequest
             ],
             'items.*.mode' => ['required', Rule::in(['unit', 'pack'])],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10000'],
+            'payment_status' => ['nullable', Rule::in(['paid', 'credit'])],
+            'patient_id' => [
+                'nullable',
+                Rule::requiredIf(fn () => $this->input('payment_status') === 'credit'),
+                'integer',
+                Rule::exists('patients', 'id')->whereNull('deleted_at'),
+            ],
+            'paid_now' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 
