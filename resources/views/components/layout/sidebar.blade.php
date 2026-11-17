@@ -12,7 +12,7 @@
         </button>
     </div>
 
-    <nav class="flex-1 space-y-1 overflow-y-auto p-3">
+    <nav class="flex-1 flex flex-col justify-evenly gap-1 overflow-y-auto p-3">
         @foreach (collect(config('navigation'))->filter(fn (array $item) => empty($item['admin']) || auth()->user()->isAdmin()) as $item)
             <x-layout.nav-link :href="route($item['route'])" :active="request()->routeIs($item['active'])" :icon="$item['icon'] ?? null">
                 {{ $item['label'] }}
