@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -76,7 +77,20 @@ class ProfileTest extends TestCase
             ->assertRedirect('/');
 
         $this->assertGuest();
-        $this->assertNull($user->fresh());
+        $this->assertTrue($user->fresh()->trashed());
+    }
+
+    public function test_a_user_cannot_change_their_own_role_from_the_profile_page(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/profile', [
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => 'admin',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(UserRole::User, $user->fresh()->role);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

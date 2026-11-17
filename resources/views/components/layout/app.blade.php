@@ -26,7 +26,7 @@
                     </svg>
                 </button>
 
-                <a href="{{ route('dashboard') }}" class="font-semibold text-primary-700">{{ config('app.name') }}</a>
+                <a href="{{ route(auth()->user()->homeRoute()) }}" class="font-semibold text-primary-700">{{ config('app.name') }}</a>
             </header>
 
             <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false"

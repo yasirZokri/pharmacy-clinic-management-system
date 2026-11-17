@@ -1,6 +1,6 @@
 <div class="flex h-full flex-col">
     <div class="flex h-16 items-center justify-between border-b border-gray-100 px-4">
-        <a href="{{ route('dashboard') }}" class="text-lg font-semibold text-primary-700">
+        <a href="{{ route(auth()->user()->homeRoute()) }}" class="text-lg font-semibold text-primary-700">
             <x-application-logo mark="h-8 w-8" />
         </a>
 
@@ -13,8 +13,8 @@
     </div>
 
     <nav class="flex-1 space-y-1 overflow-y-auto p-3">
-        @foreach (config('navigation') as $item)
-            <x-layout.nav-link :href="route($item['route'])" :active="request()->routeIs($item['active'])">
+        @foreach (collect(config('navigation'))->filter(fn (array $item) => empty($item['admin']) || auth()->user()->isAdmin()) as $item)
+            <x-layout.nav-link :href="route($item['route'])" :active="request()->routeIs($item['active'])" :icon="$item['icon'] ?? null">
                 {{ $item['label'] }}
             </x-layout.nav-link>
         @endforeach

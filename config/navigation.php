@@ -5,6 +5,7 @@ return [
         'label' => 'Dashboard',
         'route' => 'dashboard',
         'active' => 'dashboard',
+        'admin' => true,
     ],
     [
         'label' => 'Patients',
@@ -35,5 +36,12 @@ return [
         'label' => 'Debts',
         'route' => 'debts.index',
         'active' => 'debts.*',
+    ],
+    [
+        'label' => 'Users',
+        'route' => 'users.index',
+        'active' => 'users.*',
+        'admin' => true,
+        'icon' => 'users',
     ],
 ];

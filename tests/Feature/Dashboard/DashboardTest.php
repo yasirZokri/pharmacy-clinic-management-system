@@ -21,7 +21,7 @@ class DashboardTest extends TestCase
     public function test_todays_sales_total_and_count_exclude_other_days(): void
     {
         $patient = Patient::factory()->create();
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         Sale::factory()->create([
             'patient_id' => $patient->id,
@@ -57,7 +57,7 @@ class DashboardTest extends TestCase
 
     public function test_waiting_and_visits_today_count_only_todays_visits(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $doctor = User::factory()->create();
 
         Visit::factory()->create([
@@ -102,7 +102,7 @@ class DashboardTest extends TestCase
 
     public function test_stock_cards_match_the_existing_scopes(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $low = Product::factory()->create(['reorder_level' => 50]);
         $this->batch($low, 10, today()->addYear()->toDateString());
@@ -132,7 +132,7 @@ class DashboardTest extends TestCase
 
     public function test_income_cards_count_only_money_received_today(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
         $patient = Patient::factory()->create();
         $debt = Debt::factory()->create(['patient_id' => $patient->id, 'amount' => 100, 'paid_amount' => 15]);
 
@@ -206,7 +206,7 @@ class DashboardTest extends TestCase
     {
         $this->get(route('dashboard'))->assertRedirect(route('login'));
 
-        $user = User::factory()->create();
+        $user = User::factory()->admin()->create();
 
         $response = $this->actingAs($user)->get(route('dashboard'))->assertOk();
 
