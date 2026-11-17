@@ -14,7 +14,7 @@ class CancelVisit
         DB::transaction(function () use ($visit) {
             $visit = Visit::query()->lockForUpdate()->findOrFail($visit->id);
 
-            if ($visit->status !== VisitStatus::InProgress || $visit->doctor_id !== null) {
+            if ($visit->status !== VisitStatus::Waiting) {
                 throw new InvalidVisitTransitionException('Only a waiting visit can be cancelled.');
             }
 

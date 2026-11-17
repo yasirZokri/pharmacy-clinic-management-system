@@ -46,7 +46,7 @@ class PrescriptionTest extends TestCase
         $visit = Visit::factory()->create([
             'doctor_id' => null,
             'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
+            'status' => VisitStatus::Waiting,
         ]);
 
         $this->actingAs($user)

@@ -27,8 +27,7 @@ class DoctorController extends Controller
 
         $waiting = Visit::query()
             ->whereDate('visit_date', today())
-            ->where('status', VisitStatus::InProgress)
-            ->whereNull('doctor_id')
+            ->where('status', VisitStatus::Waiting)
             ->with('patient')
             ->orderBy('created_at')
             ->get();

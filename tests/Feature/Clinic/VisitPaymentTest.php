@@ -121,7 +121,7 @@ class VisitPaymentTest extends TestCase
 
         $waiting->refresh();
 
-        $this->assertSame(VisitStatus::InProgress, $waiting->status);
+        $this->assertSame(VisitStatus::Waiting, $waiting->status);
         $this->assertNull($waiting->consultation_fee);
         $this->assertDatabaseCount('debts', 0);
     }
@@ -132,7 +132,7 @@ class VisitPaymentTest extends TestCase
             'patient_id' => ($patient ?? Patient::factory()->create())->id,
             'doctor_id' => $assignDoctor ? $doctor->id : null,
             'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
+            'status' => $assignDoctor ? VisitStatus::InProgress : VisitStatus::Waiting,
         ]);
     }
 }

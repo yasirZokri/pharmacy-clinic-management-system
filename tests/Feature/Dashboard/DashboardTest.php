@@ -63,7 +63,13 @@ class DashboardTest extends TestCase
         Visit::factory()->create([
             'doctor_id' => null,
             'visit_date' => today()->toDateString(),
-            'status' => VisitStatus::InProgress,
+            'status' => VisitStatus::Waiting,
+        ]);
+
+        Visit::factory()->create([
+            'doctor_id' => null,
+            'visit_date' => today()->toDateString(),
+            'status' => VisitStatus::Waiting,
         ]);
 
         Visit::factory()->create([
@@ -81,7 +87,7 @@ class DashboardTest extends TestCase
         Visit::factory()->create([
             'doctor_id' => null,
             'visit_date' => today()->subDay()->toDateString(),
-            'status' => VisitStatus::InProgress,
+            'status' => VisitStatus::Waiting,
         ]);
 
         $stats = $this->actingAs($user)
@@ -89,8 +95,8 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->viewData('stats');
 
-        $this->assertSame(3, $stats['visits_today']);
-        $this->assertSame(1, $stats['waiting']);
+        $this->assertSame(4, $stats['visits_today']);
+        $this->assertSame(2, $stats['waiting']);
         $this->assertSame(1, $stats['in_progress']);
     }
 

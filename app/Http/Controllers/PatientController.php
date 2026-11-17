@@ -118,7 +118,7 @@ class PatientController extends Controller
         RegisterVisit $registerVisit,
     ): RedirectResponse {
         $hasActiveVisit = $patient->visits()
-            ->where('status', VisitStatus::InProgress)
+            ->whereIn('status', [VisitStatus::Waiting, VisitStatus::InProgress])
             ->whereDate('visit_date', today())
             ->exists();
 

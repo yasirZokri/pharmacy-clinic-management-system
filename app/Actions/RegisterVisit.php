@@ -27,7 +27,7 @@ class RegisterVisit
                 'patient_id' => $patient->id,
                 'doctor_id' => null,
                 'visit_date' => today(),
-                'status' => VisitStatus::InProgress,
+                'status' => VisitStatus::Waiting,
                 'complaint' => $data['complaint'] ?? null,
             ]);
         });

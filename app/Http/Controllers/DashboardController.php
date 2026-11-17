@@ -28,13 +28,11 @@ class DashboardController extends Controller
                 'visits_today' => Visit::query()->whereDate('visit_date', $today)->count(),
                 'waiting' => Visit::query()
                     ->whereDate('visit_date', $today)
-                    ->where('status', VisitStatus::InProgress)
-                    ->whereNull('doctor_id')
+                    ->where('status', VisitStatus::Waiting)
                     ->count(),
                 'in_progress' => Visit::query()
                     ->whereDate('visit_date', $today)
                     ->where('status', VisitStatus::InProgress)
-                    ->whereNotNull('doctor_id')
                     ->count(),
                 'low_stock' => Product::query()->lowStock()->count(),
                 'near_expiry' => Batch::query()->nearExpiry()->count(),

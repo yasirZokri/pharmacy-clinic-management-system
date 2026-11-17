@@ -76,7 +76,7 @@ class VisitSeeder extends Seeder
             $rows[] = $this->row(
                 $patientId,
                 today(),
-                VisitStatus::InProgress,
+                VisitStatus::Waiting,
                 fake()->randomElement($complaints),
                 null,
                 null,
@@ -92,7 +92,7 @@ class VisitSeeder extends Seeder
                 fake()->numberBetween(0, 59),
             );
 
-            $status = $index % 19 === 0 ? VisitStatus::InProgress : VisitStatus::Finished;
+            $status = VisitStatus::Finished;
             $isFinished = $status === VisitStatus::Finished;
 
             $rows[] = $this->row(

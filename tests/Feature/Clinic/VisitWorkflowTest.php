@@ -30,7 +30,7 @@ class VisitWorkflowTest extends TestCase
             'patient_id' => $patient->id,
             'doctor_id' => null,
             'visit_date' => today()->toDateString(),
-            'status' => VisitStatus::InProgress->value,
+            'status' => VisitStatus::Waiting->value,
             'complaint' => 'Fever and headache for two days',
         ]);
 
@@ -50,7 +50,7 @@ class VisitWorkflowTest extends TestCase
             'patient_id' => $patient->id,
             'doctor_id' => null,
             'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
+            'status' => VisitStatus::Waiting,
         ]);
 
         $this->actingAs($user)
@@ -63,14 +63,21 @@ class VisitWorkflowTest extends TestCase
         $this->assertDatabaseCount('visits', 1);
     }
 
-    public function test_a_waiting_visit_can_be_started_and_finished(): void
+    public function test_the_full_visit_flow_goes_waiting_then_in_progress_then_finished(): void
     {
         $user = User::factory()->create();
-        $visit = Visit::factory()->create([
-            'doctor_id' => null,
-            'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
-        ]);
+        $patient = Patient::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('patients.visits.store', $patient), [
+                'complaint' => 'Fever for two days',
+            ])
+            ->assertRedirect();
+
+        $visit = Visit::query()->latest('id')->firstOrFail();
+
+        $this->assertSame(VisitStatus::Waiting, $visit->status);
+        $this->assertNull($visit->doctor_id);
 
         $this->actingAs($user)
             ->post(route('visits.start', $visit))
@@ -107,7 +114,7 @@ class VisitWorkflowTest extends TestCase
         $waiting = Visit::factory()->create([
             'doctor_id' => null,
             'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
+            'status' => VisitStatus::Waiting,
         ]);
 
         $this->actingAs($user)
@@ -116,7 +123,7 @@ class VisitWorkflowTest extends TestCase
             ->assertSessionHas('error');
 
         $this->assertNull($waiting->fresh()->doctor_id);
-        $this->assertSame(VisitStatus::InProgress, $waiting->fresh()->status);
+        $this->assertSame(VisitStatus::Waiting, $waiting->fresh()->status);
 
         $this->actingAs($user)
             ->get(route('doctor.index'))
@@ -131,7 +138,7 @@ class VisitWorkflowTest extends TestCase
         $waiting = Visit::factory()->create([
             'doctor_id' => null,
             'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
+            'status' => VisitStatus::Waiting,
         ]);
 
         $active = Visit::factory()->create([
@@ -161,14 +168,14 @@ class VisitWorkflowTest extends TestCase
         $waiting = Visit::factory()->create([
             'doctor_id' => null,
             'visit_date' => today(),
-            'status' => VisitStatus::InProgress,
+            'status' => VisitStatus::Waiting,
         ]);
 
         $this->actingAs($user)->post(route('visits.finish', $waiting), [
             'prescription_text' => 'Should not be saved.',
         ])->assertRedirect()->assertSessionHas('error');
 
-        $this->assertSame(VisitStatus::InProgress, $waiting->fresh()->status);
+        $this->assertSame(VisitStatus::Waiting, $waiting->fresh()->status);
         $this->assertNull($waiting->fresh()->prescription_text);
 
         $finished = Visit::factory()->create([
