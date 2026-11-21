@@ -4,6 +4,10 @@
     <p class="text-sm text-gray-500">{{ $label }}</p>
     <p class="mt-1 text-2xl font-semibold text-gray-900">{{ $slot }}</p>
 
+    @isset($breakdown)
+        <div class="mt-1 text-xs text-gray-500">{{ $breakdown }}</div>
+    @endisset
+
     @if ($hint)
         <p class="mt-1 text-xs text-gray-500">{{ $hint }}</p>
     @endif
