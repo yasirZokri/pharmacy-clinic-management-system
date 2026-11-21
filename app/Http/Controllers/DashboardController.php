@@ -21,8 +21,7 @@ class DashboardController extends Controller
                 'sales_total' => (float) Sale::query()->whereDate('sold_at', $today)->sum('paid_amount'),
                 'sales_count' => Sale::query()->whereDate('sold_at', $today)->count(),
                 'consultation_income' => (float) Visit::query()
-                    ->whereDate('visit_date', $today)
-                    ->where('status', VisitStatus::Finished)
+                    ->whereBetween('consultation_paid_at', [$today->copy()->startOfDay(), $today->copy()->endOfDay()])
                     ->sum('consultation_paid'),
                 'debt_payments_received' => (float) DebtPayment::query()->whereDate('paid_at', $today)->sum('amount'),
                 'visits_today' => Visit::query()->whereDate('visit_date', $today)->count(),

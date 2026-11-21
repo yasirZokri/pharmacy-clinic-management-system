@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['patient_id', 'doctor_id', 'visit_date', 'status', 'complaint', 'diagnosis', 'prescription_text', 'consultation_fee', 'consultation_paid'])]
+#[Fillable(['patient_id', 'doctor_id', 'visit_date', 'status', 'complaint', 'diagnosis', 'prescription_text', 'consultation_fee', 'consultation_paid', 'consultation_paid_at'])]
 class Visit extends Model
 {
     /** @use HasFactory<VisitFactory> */
@@ -23,6 +23,7 @@ class Visit extends Model
             'status' => VisitStatus::class,
             'consultation_fee' => 'decimal:2',
             'consultation_paid' => 'decimal:2',
+            'consultation_paid_at' => 'datetime',
         ];
     }
 

@@ -41,6 +41,7 @@ class FinishVisit
                 'prescription_text' => $prescription,
                 'consultation_fee' => $fee,
                 'consultation_paid' => $paid,
+                'consultation_paid_at' => $paid > 0 ? now() : null,
                 'status' => VisitStatus::Finished,
             ]);
 

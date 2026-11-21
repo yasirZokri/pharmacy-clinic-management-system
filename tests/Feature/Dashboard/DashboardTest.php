@@ -157,6 +157,7 @@ class DashboardTest extends TestCase
             'status' => VisitStatus::Finished,
             'consultation_fee' => 50,
             'consultation_paid' => 30,
+            'consultation_paid_at' => today(),
         ]);
 
         Visit::factory()->create([
@@ -175,6 +176,7 @@ class DashboardTest extends TestCase
             'status' => VisitStatus::Finished,
             'consultation_fee' => 80,
             'consultation_paid' => 80,
+            'consultation_paid_at' => today()->subDay(),
         ]);
 
         DebtPayment::factory()->create([
@@ -222,6 +224,28 @@ class DashboardTest extends TestCase
         $this->assertSame(0, $stats['low_stock']);
         $this->assertSame(0, $stats['near_expiry']);
         $this->assertSame(0, $stats['expired']);
+    }
+
+    public function test_a_visit_registered_yesterday_but_paid_today_counts_as_today_income(): void
+    {
+        $user = User::factory()->admin()->create();
+        $visit = Visit::factory()->create([
+            'doctor_id' => $user->id,
+            'visit_date' => today()->subDay(),
+            'status' => VisitStatus::InProgress,
+        ]);
+
+        $this->actingAs($user)->post(route('visits.finish', $visit), [
+            'prescription_text' => 'Rest and fluids.',
+            'payment_status' => 'paid',
+            'consultation_fee' => 25,
+            'paid_now' => 0,
+        ])->assertRedirect(route('doctor.index'));
+
+        $stats = $this->get(route('dashboard'))->viewData('stats');
+
+        $this->assertSame(25.0, $stats['consultation_income']);
+        $this->assertSame(0, $stats['visits_today']);
     }
 
     private function batch(Product $product, int $quantity, string $expiryDate): Batch

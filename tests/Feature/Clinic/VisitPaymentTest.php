@@ -32,6 +32,7 @@ class VisitPaymentTest extends TestCase
         $this->assertSame(VisitStatus::Finished, $visit->status);
         $this->assertSame('20.00', $visit->consultation_fee);
         $this->assertSame('20.00', $visit->consultation_paid);
+        $this->assertNotNull($visit->consultation_paid_at);
         $this->assertDatabaseCount('debts', 0);
     }
 
@@ -56,6 +57,7 @@ class VisitPaymentTest extends TestCase
         $this->assertSame('20.00', $debt->amount);
         $this->assertSame('0.00', $debt->paid_amount);
         $this->assertSame('0.00', $visit->fresh()->consultation_paid);
+        $this->assertNull($visit->fresh()->consultation_paid_at);
     }
 
     public function test_finishing_on_credit_with_a_partial_payment_keeps_only_the_remainder_as_debt(): void
@@ -71,6 +73,7 @@ class VisitPaymentTest extends TestCase
         ])->assertRedirect(route('doctor.index'));
 
         $this->assertSame('5.00', $visit->fresh()->consultation_paid);
+        $this->assertNotNull($visit->fresh()->consultation_paid_at);
         $this->assertSame('15.00', Debt::query()->sole()->amount);
     }
 
