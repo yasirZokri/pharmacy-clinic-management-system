@@ -6,7 +6,6 @@ use App\Actions\DeleteMistakenBatch;
 use App\Actions\DiscardStock;
 use App\Actions\ReceiveStock;
 use App\Actions\WriteOffStock;
-use App\Enums\StockMovementType;
 use App\Exceptions\InvalidStockQuantityException;
 use App\Http\Requests\DiscardStockRequest;
 use App\Http\Requests\ReceiveBatchRequest;
@@ -15,6 +14,7 @@ use App\Models\Batch;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -90,18 +90,43 @@ class BatchController extends Controller
 
     public function writeOff(WriteOffRequest $request, Batch $batch): RedirectResponse
     {
+        $quantity = $request->integer('quantity');
+        $empty = false;
+
         try {
-            (new WriteOffStock)->execute(
-                $batch->id,
-                $request->integer('quantity'),
-                StockMovementType::from($request->string('type')->toString()),
-                $request->user()->id,
-                $request->input('note'),
-            );
+            if ($request->boolean('all')) {
+                DB::transaction(function () use ($batch, &$quantity, &$empty, $request): void {
+                    $quantity = Batch::query()->lockForUpdate()->findOrFail($batch->id)->quantity_remaining;
+                    $empty = $quantity <= 0;
+
+                    if ($empty) {
+                        return;
+                    }
+
+                    $this->writeOffBatch($request, $batch, $quantity);
+                });
+
+                if ($empty) {
+                    return back()->with('info', 'This batch is already empty.');
+                }
+            } else {
+                $this->writeOffBatch($request, $batch, $quantity);
+            }
         } catch (InvalidStockQuantityException $exception) {
             return back()->with('error', $exception->getMessage());
         }
 
         return back()->with('status', 'Stock written off.');
+    }
+
+    private function writeOffBatch(WriteOffRequest $request, Batch $batch, int $quantity): void
+    {
+        (new WriteOffStock)->execute(
+            $batch->id,
+            $quantity,
+            $request->movementType(),
+            $request->user()->id,
+            $request->movementNote(),
+        );
     }
 }

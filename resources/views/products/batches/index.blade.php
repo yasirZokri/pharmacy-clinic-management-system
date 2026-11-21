@@ -135,22 +135,22 @@
                     </p>
 
                     <div class="mt-4 space-y-4">
-                        <x-form.select name="type" label="Type" :options="['damaged' => 'Damaged', 'expired' => 'Expired']" required />
-                        <div>
-                            <x-form.field name="quantity" label="Quantity" type="number" min="1" :max="$batch->quantity_remaining" x-model.number="quantity" required />
-                            <button type="button" class="mt-1 text-xs font-medium text-primary-700 hover:underline"
-                                    @click="quantity = {{ $batch->quantity_remaining }}">
-                                All
-                            </button>
-                        </div>
+                        <x-form.select name="type" label="Reason" :options="['damaged' => 'Damaged', 'expired' => 'Expired', 'other' => 'Other']" required />
+                        <x-form.field name="quantity" label="Quantity" type="number" min="1" :max="$batch->quantity_remaining" x-model.number="quantity" required />
                         <x-form.field name="note" label="Note" />
                     </div>
 
-                    <div class="mt-6 flex justify-end gap-2">
-                        <x-ui.button type="button" variant="secondary" @click="$dispatch('close-modal', 'write-off-{{ $batch->id }}')">
-                            Cancel
+                    <div class="mt-6 space-y-2">
+                        <x-ui.button type="submit" name="all" value="1" formnovalidate size="lg" class="w-full">
+                            Write off all ({{ $batch->quantity_remaining }} units)
                         </x-ui.button>
-                        <x-ui.button type="submit" variant="danger">Write off</x-ui.button>
+
+                        <div class="flex justify-end gap-2">
+                            <x-ui.button type="button" variant="secondary" @click="$dispatch('close-modal', 'write-off-{{ $batch->id }}')">
+                                Cancel
+                            </x-ui.button>
+                            <x-ui.button type="submit" variant="danger">Write off</x-ui.button>
+                        </div>
                     </div>
                 </form>
             </x-modal>

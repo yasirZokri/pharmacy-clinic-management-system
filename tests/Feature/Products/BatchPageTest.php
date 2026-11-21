@@ -15,7 +15,7 @@ class BatchPageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_all_button_fills_the_quantity_and_full_write_off_works(): void
+    public function test_write_off_all_writes_off_the_full_quantity_with_other_note_and_hides_the_batch(): void
     {
         $user = User::factory()->create();
         $product = Product::factory()->create();
@@ -24,14 +24,77 @@ class BatchPageTest extends TestCase
         $this->actingAs($user)
             ->get(route('products.batches.index', $product))
             ->assertOk()
-            ->assertSee('quantity = 10', false);
+            ->assertSee('Write off all (10 units)')
+            ->assertSee('formnovalidate', false)
+            ->assertDontSee('>All</button>', false);
 
         $this->post(route('batches.write-off', $batch), [
-            'type' => 'damaged',
-            'quantity' => 10,
-        ])->assertRedirect();
+            'type' => 'other',
+            'all' => 1,
+            'note' => 'Wrong batch',
+        ])->assertRedirect()->assertSessionHas('status', 'Stock written off.');
 
         $this->assertSame(0, $batch->fresh()->quantity_remaining);
+
+        $movement = StockMovement::query()->where('batch_id', $batch->id)
+            ->where('type', StockMovementType::Damaged)->sole();
+
+        $this->assertSame(-10, $movement->quantity);
+        $this->assertSame('Wrong batch', $movement->note);
+
+        $this->get(route('products.batches.index', $product))
+            ->assertOk()
+            ->assertDontSee('write-off-'.$batch->id, false);
+    }
+
+    public function test_write_off_all_uses_the_real_remaining_quantity_not_the_browser_quantity(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $first = $this->batch($product, 10, today()->addYear());
+        $second = $this->batch($product, 7, today()->addYear());
+
+        $this->actingAs($user)->post(route('batches.write-off', $first), [
+            'type' => 'damaged',
+            'all' => 1,
+            'quantity' => 999,
+        ])->assertRedirect();
+
+        $this->post(route('batches.write-off', $second), [
+            'type' => 'expired',
+            'all' => 1,
+        ])->assertRedirect();
+
+        $this->assertSame(0, $first->fresh()->quantity_remaining);
+        $this->assertSame(0, $second->fresh()->quantity_remaining);
+
+        $this->assertSame(-10, StockMovement::query()->where('batch_id', $first->id)
+            ->where('type', StockMovementType::Damaged)->sole()->quantity);
+        $this->assertSame(-7, StockMovement::query()->where('batch_id', $second->id)
+            ->where('type', StockMovementType::Expired)->sole()->quantity);
+    }
+
+    public function test_write_off_all_on_an_empty_batch_shows_info_and_creates_no_movement(): void
+    {
+        $user = User::factory()->create();
+        $product = Product::factory()->create();
+        $empty = $this->batch($product, 0, today()->addYear());
+        $visible = $this->batch($product, 5, today()->addYear());
+
+        $this->actingAs($user)
+            ->get(route('products.batches.index', $product))
+            ->assertOk()
+            ->assertSee('Write off all (5 units)')
+            ->assertDontSee('>All</button>', false);
+
+        $this->post(route('batches.write-off', $empty), [
+            'type' => 'damaged',
+            'all' => 1,
+        ])->assertRedirect()->assertSessionHas('info', 'This batch is already empty.');
+
+        $this->assertFalse(StockMovement::query()->where('batch_id', $empty->id)
+            ->where('type', StockMovementType::Damaged)->exists());
+        $this->assertSame(5, $visible->fresh()->quantity_remaining);
     }
 
     public function test_empty_batches_are_hidden_until_toggled(): void

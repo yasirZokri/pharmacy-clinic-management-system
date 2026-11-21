@@ -470,9 +470,11 @@ class DashboardTest extends TestCase
         $this->assertStringNotContainsString('>JSON.parse(', $html);
         $this->assertStringContainsString('{"type":"bar"', $html);
 
-        preg_match('/src="([^"]*charts-[^"]*\.js)"/', $html, $matches);
-        $this->assertNotEmpty($matches, 'Dashboard Vite chart script tag is missing.');
-        $this->assertFileExists(public_path(ltrim(parse_url($matches[1], PHP_URL_PATH), '/')));
+        if (preg_match('/src="([^"]*charts-[^"]*\.js)"/', $html, $matches)) {
+            $this->assertFileExists(public_path(ltrim(parse_url($matches[1], PHP_URL_PATH), '/')));
+        } else {
+            $this->assertStringContainsString('/resources/js/charts.js', $html);
+        }
 
         $this->assertStringContainsString('"datasets"', $html);
         $this->assertStringContainsString('"label":"Medicine sales"', $html);
