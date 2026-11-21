@@ -2,7 +2,15 @@
 
 <x-layout.app>
     <x-ui.page-header :title="$product->name" :subtitle="'Units per pack: '.$product->units_per_pack.' · Current stock: '.(int) $product->current_stock.' units · Reorder level: '.$product->reorder_level">
+        @if ($product->isLowStockNow())
+            <x-slot:badge><x-ui.badge color="amber">Low stock</x-ui.badge></x-slot:badge>
+        @endif
+
         <x-slot:actions>
+            <x-ui.button :href="route('products.batches.index', $showEmpty ? ['product' => $product] : ['product' => $product, 'show_empty' => 1])" variant="secondary">
+                {{ $showEmpty ? 'Hide empty batches' : 'Show empty batches' }}
+            </x-ui.button>
+
             @if ($totalRemaining > 0)
                 <x-ui.discard-button
                     name="discard-all-stock"
@@ -45,27 +53,37 @@
                                 <x-ui.td>
                                     @switch($batch->stockStatus())
                                         @case('expired')
-                                            <x-ui.badge color="red">Expired</x-ui.badge>
+                                            <x-ui.badge color="red" dot>Expired</x-ui.badge>
                                             @break
                                         @case('near_expiry')
-                                            <x-ui.badge color="amber">Near expiry</x-ui.badge>
+                                            <x-ui.badge color="amber" dot>Near expiry</x-ui.badge>
                                             @break
                                         @case('empty')
-                                            <x-ui.badge color="gray">Empty</x-ui.badge>
+                                            <x-ui.badge color="gray" dot>Empty</x-ui.badge>
                                             @break
                                         @default
-                                            <x-ui.badge color="green">OK</x-ui.badge>
+                                            <x-ui.badge color="green" dot>OK</x-ui.badge>
                                     @endswitch
                                 </x-ui.td>
                                 <x-ui.td align="right">
-                                    @if ($batch->quantity_remaining > 0)
-                                        <x-ui.button type="button" variant="danger" size="sm" x-data="{}"
-                                                     @click="$dispatch('open-modal', 'write-off-{{ $batch->id }}')">
-                                            Write off
-                                        </x-ui.button>
-                                    @else
-                                        <span class="text-xs text-gray-400">&mdash;</span>
-                                    @endif
+                                    <div class="flex justify-end gap-2">
+                                        @if ($batch->quantity_remaining > 0)
+                                            <x-ui.button type="button" variant="danger" size="sm" x-data="{}"
+                                                         @click="$dispatch('open-modal', 'write-off-{{ $batch->id }}')">
+                                                Write off
+                                            </x-ui.button>
+                                        @endif
+
+                                        @if ($batch->isUnused())
+                                            <x-ui.confirm-button
+                                                :action="route('batches.destroy', $batch)"
+                                                method="DELETE"
+                                                message="Delete this mistaken batch?"
+                                            >
+                                                Delete
+                                            </x-ui.confirm-button>
+                                        @endif
+                                    </div>
                                 </x-ui.td>
                             </tr>
                         @endforeach
@@ -107,6 +125,7 @@
         @if ($batch->quantity_remaining > 0)
             <x-modal :name="'write-off-'.$batch->id" maxWidth="md">
                 <form method="POST" action="{{ route('batches.write-off', $batch) }}" class="p-6"
+                      x-data="{ quantity: {{ (int) old('quantity', 1) }} }"
                       @submit="if (! confirm('Write off stock from this batch?')) { $event.preventDefault() }">
                     @csrf
 
@@ -117,7 +136,13 @@
 
                     <div class="mt-4 space-y-4">
                         <x-form.select name="type" label="Type" :options="['damaged' => 'Damaged', 'expired' => 'Expired']" required />
-                        <x-form.field name="quantity" label="Quantity" type="number" min="1" :max="$batch->quantity_remaining" required />
+                        <div>
+                            <x-form.field name="quantity" label="Quantity" type="number" min="1" :max="$batch->quantity_remaining" x-model.number="quantity" required />
+                            <button type="button" class="mt-1 text-xs font-medium text-primary-700 hover:underline"
+                                    @click="quantity = {{ $batch->quantity_remaining }}">
+                                All
+                            </button>
+                        </div>
                         <x-form.field name="note" label="Note" />
                     </div>
 

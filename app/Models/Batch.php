@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StockMovementType;
 use Database\Factories\BatchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -62,6 +63,18 @@ class Batch extends Model
         }
 
         return 'ok';
+    }
+
+    public function isUnused(): bool
+    {
+        if ($this->quantity_remaining !== $this->quantity_received || $this->saleItems()->exists()) {
+            return false;
+        }
+
+        $movements = $this->stockMovements();
+
+        return $movements->count() === 1
+            && $movements->where('type', StockMovementType::Received)->exists();
     }
 
     public function product(): BelongsTo

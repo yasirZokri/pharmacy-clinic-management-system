@@ -91,6 +91,11 @@ class Product extends Model
         $query->whereHas('batches', fn (Builder $query) => $query->expired());
     }
 
+    public function isLowStockNow(): bool
+    {
+        return $this->is_active && $this->currentStock() <= $this->reorder_level;
+    }
+
     public function currentStock(): int
     {
         return (int) ($this->current_stock ?? 0);

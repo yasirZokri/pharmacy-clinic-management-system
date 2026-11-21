@@ -1,4 +1,4 @@
-@props(['color' => 'gray'])
+@props(['color' => 'gray', 'dot' => false])
 
 @php
     $colors = [
@@ -11,6 +11,7 @@
     ];
 @endphp
 
-<span {{ $attributes->merge(['class' => 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium '.($colors[$color] ?? $colors['gray'])]) }}>
+<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium '.($colors[$color] ?? $colors['gray'])]) }}>
+    @if ($dot)<span class="h-1.5 w-1.5 rounded-full bg-current"></span>@endif
     {{ $slot }}
 </span>

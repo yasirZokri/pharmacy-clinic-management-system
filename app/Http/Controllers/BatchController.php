@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DeleteMistakenBatch;
 use App\Actions\DiscardStock;
 use App\Actions\ReceiveStock;
 use App\Actions\WriteOffStock;
@@ -13,21 +14,30 @@ use App\Http\Requests\WriteOffRequest;
 use App\Models\Batch;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class BatchController extends Controller
 {
-    public function index(Product $product): View
+    public function index(Request $request, Product $product): View
     {
         $product->loadSum([
             'batches as current_stock' => fn ($query) => $query->where('expiry_date', '>=', today()->toDateString()),
         ], 'quantity_remaining');
 
-        $batches = $product->batches()->orderBy('expiry_date')->orderBy('id')->get();
+        $showEmpty = $request->boolean('show_empty');
+
+        $batches = $product->batches()
+            ->when(! $showEmpty, fn ($query) => $query->where('quantity_remaining', '>', 0))
+            ->orderBy('expiry_date')
+            ->orderBy('id')
+            ->get();
 
         return view('products.batches.index', [
             'product' => $product,
             'batches' => $batches,
+            'showEmpty' => $showEmpty,
         ]);
     }
 
@@ -65,6 +75,17 @@ class BatchController extends Controller
         }
 
         return back()->with('status', "Discarded {$quantity} units from {$product->name}.");
+    }
+
+    public function destroy(Batch $batch, DeleteMistakenBatch $deleteMistakenBatch): RedirectResponse
+    {
+        try {
+            $deleteMistakenBatch->execute($batch);
+        } catch (InvalidArgumentException) {
+            return back()->with('error', 'This batch has history. Use Write-off instead.');
+        }
+
+        return back()->with('status', 'Mistaken batch deleted.');
     }
 
     public function writeOff(WriteOffRequest $request, Batch $batch): RedirectResponse

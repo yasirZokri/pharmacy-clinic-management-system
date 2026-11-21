@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
         ->name('products.discard-stock');
     Route::post('batches/{batch}/write-off', [BatchController::class, 'writeOff'])
         ->name('batches.write-off');
+    Route::delete('batches/{batch}', [BatchController::class, 'destroy'])->name('batches.destroy');
 
     Route::get('stock', [StockController::class, 'index'])->name('stock.index');
     Route::post('stock/discard-expired', [StockController::class, 'discardExpired'])
