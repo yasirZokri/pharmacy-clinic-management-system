@@ -24,7 +24,7 @@
     @if ($isEmpty)
         <x-ui.empty-state title="No data yet" />
     @else
-        <script type="application/json" id="{{ $id }}-config">{{ Js::from($config) }}</script>
+        <script type="application/json" id="{{ $id }}-config">{!! json_encode($config, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP) !!}</script>
         <canvas id="{{ $id }}" role="img" aria-label="{{ $title }}"
                 data-currency-symbol="{{ config('pharmacy.currency.symbol') }}"></canvas>
     @endif

@@ -433,6 +433,51 @@ class DashboardTest extends TestCase
         $this->assertSame(7, $response->viewData('range'));
     }
 
+    public function test_dashboard_html_loads_chart_script_canvases_and_data(): void
+    {
+        $user = User::factory()->admin()->create();
+
+        $sale = Sale::factory()->create([
+            'user_id' => $user->id,
+            'paid_amount' => 25,
+            'sold_at' => today()->setTime(12, 0),
+        ]);
+
+        SaleItem::factory()->create([
+            'sale_id' => $sale->id,
+            'line_total' => 25,
+        ]);
+
+        $debt = Debt::factory()->create([
+            'source' => DebtSource::Visit,
+            'amount' => 10,
+        ]);
+
+        DebtPayment::factory()->create([
+            'debt_id' => $debt->id,
+            'user_id' => $user->id,
+            'amount' => 10,
+            'paid_at' => today()->setTime(13, 0),
+        ]);
+
+        $html = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
+
+        foreach (['income-trend', 'income-split', 'debt-sources', 'top-medicines'] as $id) {
+            $this->assertStringContainsString('id="'.$id.'"', $html);
+            $this->assertStringContainsString('id="'.$id.'-config"', $html);
+        }
+
+        $this->assertStringNotContainsString('>JSON.parse(', $html);
+        $this->assertStringContainsString('{"type":"bar"', $html);
+
+        preg_match('/src="([^"]*charts-[^"]*\.js)"/', $html, $matches);
+        $this->assertNotEmpty($matches, 'Dashboard Vite chart script tag is missing.');
+        $this->assertFileExists(public_path(ltrim(parse_url($matches[1], PHP_URL_PATH), '/')));
+
+        $this->assertStringContainsString('"datasets"', $html);
+        $this->assertStringContainsString('"label":"Medicine sales"', $html);
+    }
+
     private function batch(Product $product, int $quantity, string $expiryDate): Batch
     {
         return Batch::factory()->create([
