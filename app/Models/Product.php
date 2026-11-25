@@ -136,6 +136,7 @@ class Product extends Model
         return collect(UnitType::cases())
             ->filter(fn (UnitType $type): bool => $this->priceFor($type) !== null && $this->unitsIn($type) > 0)
             ->map(fn (UnitType $type): string => $type->value)
+            ->values()
             ->all();
     }
 

@@ -118,7 +118,7 @@
                 });
         },
     }"
-    x-on:payment-total.window="if ($event.detail.name === @js($name)) { total = Number($event.detail.total || 0); }"
+    x-on:payment-total.window="if ($event.detail.name === '{{ $name }}') { total = Number($event.detail.total || 0); }"
 >
     <x-modal :name="$name" :show="$show" maxWidth="lg">
         <div class="p-6">
@@ -281,7 +281,7 @@
             <input type="hidden" name="patient_id" form="{{ $formId }}" :value="patient ? patient.id : ''">
 
             <div class="mt-6 flex justify-end gap-2">
-                <x-ui.button type="button" variant="secondary" @click="$dispatch('close-modal', @js($name))">
+                <x-ui.button type="button" variant="secondary" @click="$dispatch('close-modal', '{{ $name }}')">
                     Cancel
                 </x-ui.button>
                 <x-ui.button type="submit" variant="success" :form="$formId" :formaction="$action">

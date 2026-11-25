@@ -53,6 +53,52 @@ class SalesCounterTest extends TestCase
             ->assertJsonCount(0, 'suggestions');
     }
 
+    public function test_search_json_has_every_field_the_cart_reads(): void
+    {
+        $user = User::factory()->create();
+
+        $unitOnly = $this->product([
+            'name' => 'Search Unit Only',
+            'units_per_pack' => 10,
+            'strip_price' => null,
+            'units_per_strip' => null,
+            'pack_price' => null,
+        ]);
+        $unitPack = $this->product([
+            'name' => 'Search Unit Pack',
+            'units_per_pack' => 10,
+            'strip_price' => null,
+            'units_per_strip' => null,
+            'pack_price' => 20.00,
+        ]);
+        $allTypes = $this->product([
+            'name' => 'Search All Types',
+            'units_per_pack' => 20,
+            'units_per_strip' => 10,
+            'strip_price' => 5.50,
+            'pack_price' => 10.00,
+        ]);
+
+        foreach ([$unitOnly, $unitPack, $allTypes] as $product) {
+            $this->batch($product, 100, now()->addMonth()->toDateString());
+        }
+
+        $suggestions = collect($this->actingAs($user)
+            ->getJson(route('sales.search', ['search' => 'Search']))
+            ->assertOk()
+            ->json('suggestions'))->keyBy('id');
+
+        foreach ([$unitOnly, $unitPack, $allTypes] as $product) {
+            foreach (['sellable_types', 'stock', 'units_per_pack', 'units_per_strip', 'unit_price', 'strip_price', 'pack_price', 'available'] as $field) {
+                $this->assertArrayHasKey($field, $suggestions[$product->id]);
+            }
+        }
+
+        $this->assertSame(['unit'], $suggestions[$unitOnly->id]['sellable_types']);
+        $this->assertSame(['unit', 'pack'], $suggestions[$unitPack->id]['sellable_types']);
+        $this->assertSame(['unit', 'strip', 'pack'], $suggestions[$allTypes->id]['sellable_types']);
+    }
+
     public function test_selling_by_unit_deducts_the_correct_quantity(): void
     {
         $user = User::factory()->create();
