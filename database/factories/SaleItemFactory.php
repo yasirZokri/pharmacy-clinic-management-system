@@ -22,6 +22,7 @@ class SaleItemFactory extends Factory
             'sale_id' => Sale::factory(),
             'product_id' => Product::factory(),
             'batch_id' => Batch::factory(),
+            'unit_type' => 'unit',
             'quantity' => $quantity,
             'unit_price' => $unitPrice,
             'line_total' => round($quantity * $unitPrice, 2),

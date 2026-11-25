@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\DispenseSale;
+use App\Enums\UnitType;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidPaymentException;
 use App\Exceptions\InvalidStockQuantityException;
@@ -127,16 +128,26 @@ class SaleController extends Controller
                 return 'One of the selected products is no longer available.';
             }
 
-            $quantity = (int) $item['quantity'];
-            $units = $item['mode'] === 'pack' ? $quantity * $product->units_per_pack : $quantity;
-            $unitPrice = $this->unitPrice($product);
+            $type = UnitType::tryFrom($item['mode'] ?? 'unit');
 
-            if ($unitPrice === null) {
-                return "{$product->name} has no price set and cannot be sold.";
+            if ($type === null) {
+                return 'Invalid sale unit type.';
             }
 
-            $actionItems[] = ['product_id' => $product->id, 'quantity' => $units];
-            $total = round($total + $units * $unitPrice, 2);
+            $price = $product->priceFor($type);
+
+            if ($price === null || $product->unitsIn($type) < 1) {
+                return "{$product->name} has no price set for {$type->value} sales.";
+            }
+
+            $quantity = (int) $item['quantity'];
+
+            $actionItems[] = [
+                'product_id' => $product->id,
+                'unit_type' => $type->value,
+                'quantity' => $quantity,
+            ];
+            $total = round($total + $quantity * $price, 2);
         }
 
         if ($actionItems === []) {
@@ -152,7 +163,7 @@ class SaleController extends Controller
     private function totalForCart(array $cart): float
     {
         return round((float) collect($cart)->sum(
-            fn (array $line) => $line['quantity'] * ($line['mode'] === 'pack' ? $line['pack_price'] : $line['unit_price']),
+            fn (array $line) => $line['quantity'] * ($line[($line['mode'] ?? 'unit').'_price'] ?? 0),
         ), 2);
     }
 
@@ -183,11 +194,9 @@ class SaleController extends Controller
                     return null;
                 }
 
-                $mode = in_array($item['mode'] ?? null, ['unit', 'pack'], true) ? $item['mode'] : 'unit';
+                $type = UnitType::tryFrom($item['mode'] ?? null) ?? UnitType::Unit;
                 $data = $this->productData($product);
-                $max = $mode === 'pack'
-                    ? intdiv($data['stock'], $data['units_per_pack'])
-                    : $data['stock'];
+                $max = intdiv($data['stock'], $product->unitsIn($type));
 
                 if (! $data['available'] || $max < 1) {
                     return null;
@@ -195,7 +204,7 @@ class SaleController extends Controller
 
                 return [
                     ...$data,
-                    'mode' => $mode,
+                    'mode' => $type->value,
                     'quantity' => max(1, min((int) ($item['quantity'] ?? 1), $max)),
                 ];
             })
@@ -210,11 +219,10 @@ class SaleController extends Controller
     private function productData(Product $product): array
     {
         $stock = $product->currentStock();
-        $unitPrice = $this->unitPrice($product);
-        $packPrice = $unitPrice !== null ? round($unitPrice * $product->units_per_pack, 2) : null;
+        $sellableTypes = $product->sellableUnitTypes();
 
         $reason = match (true) {
-            $unitPrice === null => 'No price set',
+            $sellableTypes === [] => 'No price set',
             $stock <= 0 && $product->hasExpiredStock() => 'Only expired stock',
             $stock <= 0 => 'Out of stock',
             default => null,
@@ -225,23 +233,13 @@ class SaleController extends Controller
             'name' => $product->name,
             'stock' => $stock,
             'units_per_pack' => $product->units_per_pack,
-            'unit_price' => $unitPrice,
-            'pack_price' => $packPrice,
+            'units_per_strip' => $product->units_per_strip,
+            'unit_price' => $product->priceFor(UnitType::Unit),
+            'strip_price' => $product->priceFor(UnitType::Strip),
+            'pack_price' => $product->priceFor(UnitType::Pack),
+            'sellable_types' => $sellableTypes,
             'available' => $reason === null,
             'reason' => $reason,
         ];
-    }
-
-    private function unitPrice(Product $product): ?float
-    {
-        if ($product->unit_price !== null) {
-            return round((float) $product->unit_price, 2);
-        }
-
-        if ($product->pack_price !== null && $product->units_per_pack > 0) {
-            return round((float) $product->pack_price / $product->units_per_pack, 2);
-        }
-
-        return null;
     }
 }

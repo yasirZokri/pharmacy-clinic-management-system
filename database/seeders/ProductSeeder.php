@@ -122,19 +122,14 @@ class ProductSeeder extends Seeder
                 ? ($isMultiUnit ? fake()->randomElement([5, 10, 30]) : 1)
                 : fake()->randomElement([10, 20, 30, 50, 100]);
 
-            $unitBase = fake()->randomFloat(2, 0.10, 2.50);
-            $packBase = $unitsPerPack > 1
-                ? round($unitBase * $unitsPerPack * fake()->randomFloat(2, 0.80, 0.95), 2)
-                : round($unitBase * fake()->randomFloat(2, 1.5, 3.0), 2);
-
             $priceMode = $index % 4;
 
-            $packPrice = $priceMode === 1 ? null : max(0.50, $packBase);
-            $unitPrice = $priceMode === 2 ? null : max(0.05, $unitBase);
+            $unitPrice = $priceMode === 2 ? null : max(0.05, fake()->randomFloat(2, 0.10, 2.50));
+            $packPrice = $priceMode === 1 ? null : max(0.50, fake()->randomFloat(2, 1, 200));
 
-            if ($priceMode === 3 && $unitsPerPack > 1) {
-                $unitPrice = round(($packBase / $unitsPerPack) * 1.15, 2);
-            }
+            $hasStrip = $index % 3 === 0 && $unitsPerPack > 1;
+            $unitsPerStrip = $hasStrip ? max(2, intdiv($unitsPerPack, 2)) : null;
+            $stripPrice = $hasStrip ? round(fake()->randomFloat(2, 0.50, 25), 2) : null;
 
             $reorderLevel = $unitsPerPack > 1
                 ? fake()->numberBetween(10, max(20, $unitsPerPack))
@@ -162,7 +157,9 @@ class ProductSeeder extends Seeder
             $rows[] = [
                 'name' => $name,
                 'units_per_pack' => $unitsPerPack,
+                'units_per_strip' => $unitsPerStrip,
                 'pack_price' => $packPrice,
+                'strip_price' => $stripPrice,
                 'unit_price' => $unitPrice,
                 'reorder_level' => $reorderLevel,
                 'is_active' => $isActive,

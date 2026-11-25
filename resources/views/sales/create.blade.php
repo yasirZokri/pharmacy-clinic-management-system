@@ -58,10 +58,19 @@
                     maximumFractionDigits: 2,
                 }).format(Number(value || 0));
             },
-            unitsFor(line) {
-                const quantity = Number(line.quantity || 0);
+            unitsIn(line) {
+                if (line.mode === 'pack') {
+                    return Number(line.units_per_pack || 0);
+                }
 
-                return line.mode === 'pack' ? quantity * line.units_per_pack : quantity;
+                if (line.mode === 'strip') {
+                    return Number(line.units_per_strip || 0);
+                }
+
+                return 1;
+            },
+            unitsFor(line) {
+                return Number(line.quantity || 0) * this.unitsIn(line);
             },
             usedUnits(productId, exceptIndex = null) {
                 return this.cart.reduce((total, line, index) => {
@@ -74,8 +83,9 @@
             },
             maxFor(line, index) {
                 const freeUnits = line.stock - this.usedUnits(line.id, index);
+                const unitsPer = this.unitsIn(line);
 
-                return line.mode === 'pack' ? Math.floor(freeUnits / line.units_per_pack) : freeUnits;
+                return unitsPer > 0 ? Math.floor(freeUnits / unitsPer) : 0;
             },
             canAdd(product) {
                 return product.available && this.usedUnits(product.id) < product.stock;
@@ -85,7 +95,15 @@
                     return;
                 }
 
-                const existing = this.cart.find((line) => line.id === product.id && line.mode === 'unit');
+                const mode = product.sellable_types.includes('unit')
+                    ? 'unit'
+                    : product.sellable_types[0];
+
+                if (! mode) {
+                    return;
+                }
+
+                const existing = this.cart.find((line) => line.id === product.id && line.mode === mode);
 
                 if (existing) {
                     existing.quantity += 1;
@@ -93,7 +111,7 @@
                     return;
                 }
 
-                this.cart.push({ ...product, mode: 'unit', quantity: 1 });
+                this.cart.push({ ...product, mode, quantity: 1 });
             },
             clampQuantity(line, index) {
                 const max = Math.max(1, this.maxFor(line, index));
@@ -108,9 +126,7 @@
                 this.cart.splice(index, 1);
             },
             lineTotal(line) {
-                const price = line.mode === 'pack' ? line.pack_price : line.unit_price;
-
-                return Number(line.quantity || 0) * Number(price || 0);
+                return Number(line.quantity || 0) * Number(line[line.mode + '_price'] || 0);
             },
             grandTotal() {
                 return this.cart.reduce((total, line) => total + this.lineTotal(line), 0);
@@ -162,7 +178,11 @@
                                     <p class="font-medium text-gray-900" x-text="line.name"></p>
 
                                     <p class="mt-1 text-xs text-gray-500">
-                                        <span x-text="line.units_per_pack + ' units per pack'"></span>
+                                        <span x-text="money(line[line.mode + '_price']) + ' / ' + line.mode"></span>
+                                        <span> &middot; Pack: </span><span x-text="line.units_per_pack"></span>
+                                        <template x-if="line.units_per_strip !== null">
+                                            <span> &middot; Strip: <span x-text="line.units_per_strip"></span></span>
+                                        </template>
                                         <span> &middot; Stock: </span><span x-text="line.stock"></span>
                                     </p>
                                 </x-ui.td>
@@ -174,10 +194,21 @@
                                         :name="'items[' + index + '][mode]'"
                                         class="rounded-md border-gray-300 text-sm shadow-sm focus:border-primary-500 focus:ring-primary-500"
                                     >
-                                        <option value="unit">Unit</option>
+                                        <option
+                                            value="unit"
+                                            :disabled="line.unit_price === null || line.stock - usedUnits(line.id, index) < 1"
+                                        >
+                                            Unit
+                                        </option>
+                                        <option
+                                            value="strip"
+                                            :disabled="line.strip_price === null || line.units_per_strip === null || Math.floor((line.stock - usedUnits(line.id, index)) / line.units_per_strip) < 1"
+                                        >
+                                            Strip
+                                        </option>
                                         <option
                                             value="pack"
-                                            :disabled="Math.floor((line.stock - usedUnits(line.id, index)) / line.units_per_pack) < 1"
+                                            :disabled="line.pack_price === null || Math.floor((line.stock - usedUnits(line.id, index)) / line.units_per_pack) < 1"
                                         >
                                             Pack
                                         </option>

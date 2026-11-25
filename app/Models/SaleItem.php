@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\SaleItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['sale_id', 'product_id', 'batch_id', 'quantity', 'unit_price', 'line_total'])]
+#[Fillable(['sale_id', 'product_id', 'batch_id', 'unit_type', 'quantity', 'unit_price', 'line_total'])]
 class SaleItem extends Model
 {
-    /** @use HasFactory<\Database\Factories\SaleItemFactory> */
+    /** @use HasFactory<SaleItemFactory> */
     use HasFactory;
 
     protected function casts(): array

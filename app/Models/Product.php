@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UnitType;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'units_per_pack', 'pack_price', 'unit_price', 'reorder_level', 'is_active'])]
+#[Fillable(['name', 'units_per_pack', 'units_per_strip', 'pack_price', 'strip_price', 'unit_price', 'reorder_level', 'is_active'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -20,7 +21,9 @@ class Product extends Model
     {
         return [
             'units_per_pack' => 'integer',
+            'units_per_strip' => 'integer',
             'pack_price' => 'decimal:2',
+            'strip_price' => 'decimal:2',
             'unit_price' => 'decimal:2',
             'reorder_level' => 'integer',
             'is_active' => 'boolean',
@@ -99,6 +102,41 @@ class Product extends Model
     public function currentStock(): int
     {
         return (int) ($this->current_stock ?? 0);
+    }
+
+    public function priceFor(UnitType $type): ?float
+    {
+        $price = match ($type) {
+            UnitType::Unit => $this->unit_price,
+            UnitType::Strip => $this->strip_price,
+            UnitType::Pack => $this->pack_price,
+        };
+
+        if ($price === null || ($type === UnitType::Strip && $this->units_per_strip === null)) {
+            return null;
+        }
+
+        return round((float) $price, 2);
+    }
+
+    public function unitsIn(UnitType $type): int
+    {
+        return match ($type) {
+            UnitType::Unit => 1,
+            UnitType::Strip => (int) $this->units_per_strip,
+            UnitType::Pack => (int) $this->units_per_pack,
+        };
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function sellableUnitTypes(): array
+    {
+        return collect(UnitType::cases())
+            ->filter(fn (UnitType $type): bool => $this->priceFor($type) !== null && $this->unitsIn($type) > 0)
+            ->map(fn (UnitType $type): string => $type->value)
+            ->all();
     }
 
     public function isOutOfStock(): bool

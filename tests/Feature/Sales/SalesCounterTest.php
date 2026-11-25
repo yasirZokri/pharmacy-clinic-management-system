@@ -96,9 +96,100 @@ class SalesCounterTest extends TestCase
         $this->assertSame(80, $batch->fresh()->quantity_remaining);
         $this->assertDatabaseHas('sales', ['total_amount' => '50.00']);
         $this->assertDatabaseHas('sale_items', [
-            'quantity' => 20,
-            'unit_price' => '2.50',
+            'unit_type' => 'pack',
+            'quantity' => 2,
+            'unit_price' => '25.00',
             'line_total' => '50.00',
+        ]);
+    }
+
+    public function test_selling_by_strip_uses_the_independent_strip_price(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->product([
+            'units_per_strip' => 10,
+            'strip_price' => 5.50,
+        ]);
+        $batch = $this->batch($product, 100, now()->addMonth()->toDateString());
+
+        $this->actingAs($user)->post(route('sales.store'), [
+            'items' => [
+                ['product_id' => $product->id, 'mode' => 'strip', 'quantity' => 2],
+            ],
+        ])->assertRedirect(route('sales.create'));
+
+        $this->assertSame(80, $batch->fresh()->quantity_remaining);
+        $this->assertDatabaseHas('sales', ['total_amount' => '11.00']);
+        $this->assertDatabaseHas('sale_items', [
+            'unit_type' => 'strip',
+            'quantity' => 2,
+            'unit_price' => '5.50',
+            'line_total' => '11.00',
+        ]);
+    }
+
+    public function test_a_type_without_its_own_price_cannot_be_sold(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->product([
+            'units_per_strip' => 10,
+            'strip_price' => null,
+            'pack_price' => null,
+        ]);
+        $this->batch($product, 100, now()->addMonth()->toDateString());
+
+        $this->actingAs($user)->post(route('sales.store'), [
+            'items' => [
+                ['product_id' => $product->id, 'mode' => 'strip', 'quantity' => 1],
+            ],
+        ])->assertRedirect()->assertSessionHas('error', "{$product->name} has no price set for strip sales.");
+
+        $this->assertDatabaseCount('sales', 0);
+
+        $noStripSize = $this->product([
+            'name' => 'No strip size',
+            'units_per_strip' => null,
+            'strip_price' => 5.50,
+        ]);
+        $this->batch($noStripSize, 100, now()->addMonth()->toDateString());
+
+        $this->actingAs($user)->post(route('sales.store'), [
+            'items' => [
+                ['product_id' => $noStripSize->id, 'mode' => 'strip', 'quantity' => 1],
+            ],
+        ])->assertRedirect()->assertSessionHas('error');
+
+        $this->assertDatabaseCount('sales', 0);
+    }
+
+    public function test_later_price_edits_do_not_change_an_old_sale_snapshot(): void
+    {
+        $user = User::factory()->create();
+        $product = $this->product(['pack_price' => 10.00]);
+        $this->batch($product, 100, now()->addMonth()->toDateString());
+
+        $this->actingAs($user)->post(route('sales.store'), [
+            'items' => [
+                ['product_id' => $product->id, 'mode' => 'pack', 'quantity' => 1],
+            ],
+        ])->assertRedirect();
+
+        $this->actingAs($user)->patch(route('products.update', $product), [
+            'name' => $product->name,
+            'units_per_pack' => 10,
+            'unit_price' => 9.00,
+            'strip_price' => '',
+            'pack_price' => 99.00,
+            'reorder_level' => 5,
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('sale_items', [
+            'product_id' => $product->id,
+            'unit_type' => 'pack',
+            'quantity' => 1,
+            'unit_price' => '10.00',
+            'line_total' => '10.00',
         ]);
     }
 

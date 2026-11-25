@@ -191,8 +191,15 @@
                                 <template x-if="mode === 'sales'">
                                     <span class="mt-1 block text-xs text-gray-500">
                                         <span x-text="'Stock: ' + suggestion.stock"></span>
-                                        <span> &middot; Unit </span><span x-text="price(suggestion.unit_price)"></span>
-                                        <span> &middot; Pack </span><span x-text="price(suggestion.pack_price)"></span>
+                                        <template x-if="suggestion.unit_price !== null">
+                                            <span> &middot; Unit <span x-text="price(suggestion.unit_price)"></span></span>
+                                        </template>
+                                        <template x-if="suggestion.strip_price !== null">
+                                            <span> &middot; Strip <span x-text="price(suggestion.strip_price)"></span></span>
+                                        </template>
+                                        <template x-if="suggestion.pack_price !== null">
+                                            <span> &middot; Pack <span x-text="price(suggestion.pack_price)"></span></span>
+                                        </template>
                                     </span>
                                 </template>
 

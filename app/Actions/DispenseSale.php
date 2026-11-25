@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\DebtSource;
 use App\Enums\DebtStatus;
 use App\Enums\StockMovementType;
+use App\Enums\UnitType;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidPaymentException;
 use App\Exceptions\InvalidStockQuantityException;
@@ -50,8 +51,20 @@ class DispenseSale
                 }
 
                 $product = Product::query()->findOrFail($item['product_id']);
-                $unitPrice = $this->unitPrice($product);
-                $remaining = $quantity;
+                $type = UnitType::tryFrom($item['unit_type'] ?? $item['mode'] ?? 'unit') ?? UnitType::Unit;
+                $price = $product->priceFor($type);
+
+                if ($price === null) {
+                    throw new MissingProductPriceException("Product {$product->name} has no price for {$type->value} sales.");
+                }
+
+                $unitsPer = $product->unitsIn($type);
+
+                if ($unitsPer < 1) {
+                    throw new MissingProductPriceException("Product {$product->name} has no price for {$type->value} sales.");
+                }
+
+                $remaining = $quantity * $unitsPer;
 
                 $batches = Batch::query()
                     ->where('product_id', $product->id)
@@ -67,15 +80,23 @@ class DispenseSale
                         break;
                     }
 
-                    $take = min($remaining, $batch->quantity_remaining);
+                    $take = intdiv(min($remaining, $batch->quantity_remaining), $unitsPer) * $unitsPer;
+
+                    if ($take === 0) {
+                        continue;
+                    }
+
+                    $soldQuantity = intdiv($take, $unitsPer);
+                    $lineTotal = round($soldQuantity * $price, 2);
 
                     $saleItem = SaleItem::create([
                         'sale_id' => $sale->id,
                         'product_id' => $product->id,
                         'batch_id' => $batch->id,
-                        'quantity' => $take,
-                        'unit_price' => $unitPrice,
-                        'line_total' => round($take * $unitPrice, 2),
+                        'unit_type' => $type->value,
+                        'quantity' => $soldQuantity,
+                        'unit_price' => $price,
+                        'line_total' => $lineTotal,
                     ]);
 
                     $batch->quantity_remaining -= $take;
@@ -90,14 +111,13 @@ class DispenseSale
                         'quantity' => -$take,
                     ]);
 
+                    $total = round($total + $lineTotal, 2);
                     $remaining -= $take;
                 }
 
                 if ($remaining > 0) {
                     throw new InsufficientStockException("Not enough stock for product {$product->name}.");
                 }
-
-                $total = round($total + $quantity * $unitPrice, 2);
             }
 
             $paid = round($paidAmount, 2);
@@ -128,18 +148,5 @@ class DispenseSale
 
             return $sale;
         });
-    }
-
-    private function unitPrice(Product $product): float
-    {
-        if ($product->unit_price !== null) {
-            return round((float) $product->unit_price, 2);
-        }
-
-        if ($product->pack_price !== null && $product->units_per_pack > 0) {
-            return round((float) $product->pack_price / $product->units_per_pack, 2);
-        }
-
-        throw new MissingProductPriceException("Product {$product->name} has no price.");
     }
 }

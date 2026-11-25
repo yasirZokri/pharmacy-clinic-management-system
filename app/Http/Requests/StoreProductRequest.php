@@ -17,8 +17,10 @@ class StoreProductRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255', Rule::unique('products', 'name')],
             'units_per_pack' => ['required', 'integer', 'min:1'],
-            'pack_price' => ['nullable', 'numeric', 'min:0', 'required_without:unit_price'],
-            'unit_price' => ['nullable', 'numeric', 'min:0', 'required_without:pack_price'],
+            'units_per_strip' => ['nullable', 'integer', 'min:1', 'required_with:strip_price'],
+            'pack_price' => ['nullable', 'numeric', 'min:0', 'required_without_all:unit_price,strip_price'],
+            'strip_price' => ['nullable', 'numeric', 'min:0', 'required_without_all:unit_price,pack_price'],
+            'unit_price' => ['nullable', 'numeric', 'min:0', 'required_without_all:pack_price,strip_price'],
             'reorder_level' => ['required', 'integer', 'min:0'],
         ];
     }
@@ -26,8 +28,9 @@ class StoreProductRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'pack_price.required_without' => 'At least one of pack price or unit price is required.',
-            'unit_price.required_without' => 'At least one of pack price or unit price is required.',
+            'pack_price.required_without_all' => 'At least one price is required.',
+            'strip_price.required_without_all' => 'At least one price is required.',
+            'unit_price.required_without_all' => 'At least one price is required.',
         ];
     }
 }

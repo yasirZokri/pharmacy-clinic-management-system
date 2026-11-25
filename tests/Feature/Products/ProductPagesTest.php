@@ -58,6 +58,30 @@ class ProductPagesTest extends TestCase
         $this->assertDatabaseMissing('products', ['name' => 'No Price Product']);
     }
 
+    public function test_store_keeps_all_three_prices_independent(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('products.store'), [
+            'name' => 'Independent Prices',
+            'units_per_pack' => 20,
+            'units_per_strip' => 10,
+            'unit_price' => '0.50',
+            'strip_price' => '5.50',
+            'pack_price' => '10.00',
+            'reorder_level' => 5,
+        ])->assertRedirect(route('products.index'));
+
+        $this->assertDatabaseHas('products', [
+            'name' => 'Independent Prices',
+            'units_per_pack' => 20,
+            'units_per_strip' => 10,
+            'unit_price' => '0.50',
+            'strip_price' => '5.50',
+            'pack_price' => '10.00',
+        ]);
+    }
+
     public function test_update_works_and_keeps_name_uniqueness(): void
     {
         $user = User::factory()->create();

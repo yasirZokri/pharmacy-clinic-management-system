@@ -24,7 +24,7 @@ class StoreSaleRequest extends FormRequest
                 'integer',
                 Rule::exists('products', 'id')->where('is_active', true)->whereNull('deleted_at'),
             ],
-            'items.*.mode' => ['required', Rule::in(['unit', 'pack'])],
+            'items.*.mode' => ['required', Rule::in(['unit', 'strip', 'pack'])],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:10000'],
             'payment_status' => ['nullable', Rule::in(['paid', 'credit'])],
             'patient_id' => [

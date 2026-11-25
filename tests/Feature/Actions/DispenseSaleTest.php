@@ -4,6 +4,7 @@ namespace Tests\Feature\Actions;
 
 use App\Actions\DispenseSale;
 use App\Exceptions\InsufficientStockException;
+use App\Exceptions\MissingProductPriceException;
 use App\Exceptions\PatientRequiredException;
 use App\Models\Batch;
 use App\Models\Patient;
@@ -150,6 +151,81 @@ class DispenseSaleTest extends TestCase
             [['product_id' => $product->id, 'quantity' => 1]],
             0,
         );
+    }
+
+    public function test_independent_prices_are_used_for_each_type_and_stock_deducts_units(): void
+    {
+        $user = User::factory()->admin()->create();
+        $product = Product::factory()->create([
+            'units_per_pack' => 20,
+            'units_per_strip' => 10,
+            'unit_price' => 0.50,
+            'strip_price' => 5.50,
+            'pack_price' => 10.00,
+        ]);
+        $batch = $this->batch($product, 100, now()->addMonth()->toDateString());
+
+        $sale = (new DispenseSale)->execute(
+            $user->id,
+            null,
+            null,
+            [
+                ['product_id' => $product->id, 'unit_type' => 'unit', 'quantity' => 1],
+                ['product_id' => $product->id, 'unit_type' => 'strip', 'quantity' => 1],
+                ['product_id' => $product->id, 'unit_type' => 'pack', 'quantity' => 1],
+            ],
+            16.00,
+        );
+
+        $this->assertSame('16.00', $sale->total_amount);
+        $this->assertSame(69, $batch->fresh()->quantity_remaining);
+
+        $items = SaleItem::query()->orderBy('id')->get();
+
+        $this->assertSame(['unit', 'strip', 'pack'], $items->pluck('unit_type')->all());
+        $this->assertSame([1, 1, 1], $items->pluck('quantity')->all());
+        $this->assertSame(['0.50', '5.50', '10.00'], $items->pluck('unit_price')->all());
+        $this->assertSame(['0.50', '5.50', '10.00'], $items->pluck('line_total')->all());
+
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('16.00');
+    }
+
+    public function test_a_type_without_a_price_or_strip_size_is_rejected(): void
+    {
+        $user = User::factory()->create();
+        $withoutPrice = Product::factory()->create([
+            'units_per_pack' => 20,
+            'units_per_strip' => 10,
+            'unit_price' => 0.50,
+            'strip_price' => null,
+            'pack_price' => 10.00,
+        ]);
+        $withoutSize = Product::factory()->create([
+            'units_per_pack' => 20,
+            'units_per_strip' => null,
+            'unit_price' => 0.50,
+            'strip_price' => 5.50,
+            'pack_price' => 10.00,
+        ]);
+        $this->batch($withoutPrice, 100, now()->addMonth()->toDateString());
+        $this->batch($withoutSize, 100, now()->addMonth()->toDateString());
+
+        foreach ([$withoutPrice, $withoutSize] as $product) {
+            try {
+                (new DispenseSale)->execute(
+                    $user->id,
+                    null,
+                    null,
+                    [['product_id' => $product->id, 'unit_type' => 'strip', 'quantity' => 1]],
+                    5.50,
+                );
+                $this->fail('Expected MissingProductPriceException.');
+            } catch (MissingProductPriceException $exception) {
+                $this->assertStringContainsString('has no price for strip sales', $exception->getMessage());
+            }
+        }
+
+        $this->assertDatabaseCount('sales', 0);
     }
 
     private function product(): Product

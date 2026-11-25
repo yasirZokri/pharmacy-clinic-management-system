@@ -14,6 +14,15 @@
     />
 
     <x-form.field
+        name="units_per_strip"
+        label="Units per strip"
+        type="number"
+        min="1"
+        :value="$product?->units_per_strip"
+        hint="Leave empty if this medicine is not sold by strip."
+    />
+
+    <x-form.field
         name="reorder_level"
         label="Reorder level"
         type="number"
@@ -24,16 +33,6 @@
     />
 
     <x-form.field
-        name="pack_price"
-        label="Pack price"
-        type="number"
-        step="0.01"
-        min="0"
-        :value="$product?->pack_price"
-        hint="Leave empty if you only price single units."
-    />
-
-    <x-form.field
         name="unit_price"
         label="Unit price"
         type="number"
@@ -41,6 +40,26 @@
         min="0"
         :value="$product?->unit_price"
         hint="At least one price is required for selling."
+    />
+
+    <x-form.field
+        name="strip_price"
+        label="Strip price"
+        type="number"
+        step="0.01"
+        min="0"
+        :value="$product?->strip_price"
+        hint="Leave empty if this medicine is not sold by strip."
+    />
+
+    <x-form.field
+        name="pack_price"
+        label="Pack price"
+        type="number"
+        step="0.01"
+        min="0"
+        :value="$product?->pack_price"
+        hint="Independent price for one full pack."
     />
 
     @if ($product)

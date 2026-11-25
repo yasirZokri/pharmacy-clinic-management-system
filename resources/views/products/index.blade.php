@@ -30,8 +30,10 @@
                 <x-slot:head>
                     <x-ui.th>Name</x-ui.th>
                     <x-ui.th align="right">Units / pack</x-ui.th>
-                    <x-ui.th align="right">Pack price</x-ui.th>
+                    <x-ui.th align="right">Units / strip</x-ui.th>
                     <x-ui.th align="right">Unit price</x-ui.th>
+                    <x-ui.th align="right">Strip price</x-ui.th>
+                    <x-ui.th align="right">Pack price</x-ui.th>
                     <x-ui.th align="right">Stock</x-ui.th>
                     <x-ui.th>Status</x-ui.th>
                     <x-ui.th align="right">Actions</x-ui.th>
@@ -41,8 +43,10 @@
                     <tr class="hover:bg-gray-50">
                         <x-ui.td class="font-medium text-gray-900">{{ $product->name }}</x-ui.td>
                         <x-ui.td align="right">{{ $product->units_per_pack }}</x-ui.td>
-                        <x-ui.td align="right"><x-ui.money :amount="$product->pack_price" /></x-ui.td>
+                        <x-ui.td align="right">{{ $product->units_per_strip ?? '-' }}</x-ui.td>
                         <x-ui.td align="right"><x-ui.money :amount="$product->unit_price" /></x-ui.td>
+                        <x-ui.td align="right"><x-ui.money :amount="$product->strip_price" /></x-ui.td>
+                        <x-ui.td align="right"><x-ui.money :amount="$product->pack_price" /></x-ui.td>
                         <x-ui.td align="right">{{ (int) $product->current_stock }}</x-ui.td>
                         <x-ui.td>
                             <div class="flex flex-wrap gap-1">

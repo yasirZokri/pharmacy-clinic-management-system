@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UnitType;
 use App\Enums\VisitStatus;
 use App\Models\Patient;
 use App\Models\Product;
@@ -30,7 +31,7 @@ class SaleSeeder extends Seeder
                 ->orderBy('expiry_date')
                 ->orderBy('id')])
             ->get()
-            ->filter(fn (Product $product) => $this->unitPrice($product) !== null && $product->batches->isNotEmpty())
+            ->filter(fn (Product $product) => $product->priceFor(UnitType::Unit) !== null && $product->batches->isNotEmpty())
             ->values();
 
         $batchState = [];
@@ -85,7 +86,7 @@ class SaleSeeder extends Seeder
             $items = [];
 
             foreach ($picked as $product) {
-                $unitPrice = $this->unitPrice($product);
+                $unitPrice = $product->priceFor(UnitType::Unit);
                 $available = 0;
 
                 foreach ($productBatches[$product->id] as $batchId) {
@@ -188,6 +189,7 @@ class SaleSeeder extends Seeder
                         'sale_id' => $saleId,
                         'product_id' => $item['product_id'],
                         'batch_id' => $line['batch_id'],
+                        'unit_type' => UnitType::Unit->value,
                         'quantity' => $line['quantity'],
                         'unit_price' => $line['unit_price'],
                         'line_total' => $line['line_total'],
@@ -260,18 +262,5 @@ class SaleSeeder extends Seeder
         );
 
         return $visit?->id;
-    }
-
-    private function unitPrice(Product $product): ?float
-    {
-        if ($product->unit_price !== null) {
-            return round((float) $product->unit_price, 2);
-        }
-
-        if ($product->pack_price !== null && $product->units_per_pack > 0) {
-            return round((float) $product->pack_price / $product->units_per_pack, 2);
-        }
-
-        return null;
     }
 }
