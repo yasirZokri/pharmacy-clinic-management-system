@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -15,17 +14,15 @@ class DemoDataSeeder extends Seeder
             throw new \RuntimeException('DemoDataSeeder cannot run in the testing environment.');
         }
 
-        if (Product::withTrashed()->exists()) {
-            throw new \RuntimeException('Products already exist. Demo data was not seeded; nothing was changed.');
-        }
-
         if (User::query()->doesntExist()) {
             throw new \RuntimeException('No user exists. Create one with "php artisan app:create-user" and run the seeder again.');
         }
 
-        fake()->seed(20261111);
+        fake()->seed(20261125);
 
         DB::transaction(function () {
+            $this->clearOldDemoData();
+
             $this->call([
                 ProductSeeder::class,
                 BatchSeeder::class,
@@ -37,5 +34,22 @@ class DemoDataSeeder extends Seeder
         });
 
         $this->command?->info('Demo data seeded successfully.');
+    }
+
+    private function clearOldDemoData(): void
+    {
+        foreach ([
+            'debt_payments',
+            'debts',
+            'stock_movements',
+            'sale_items',
+            'sales',
+            'visits',
+            'batches',
+            'patients',
+            'products',
+        ] as $table) {
+            DB::table($table)->delete();
+        }
     }
 }
