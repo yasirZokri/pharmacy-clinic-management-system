@@ -38,6 +38,12 @@ return [
         'active' => 'debts.*',
     ],
     [
+        'label' => 'Amanat',
+        'route' => 'amanat.index',
+        'active' => 'amanat.*',
+        'admin' => true,
+    ],
+    [
         'label' => 'Users',
         'route' => 'users.index',
         'active' => 'users.*',

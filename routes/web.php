@@ -10,6 +10,8 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\TrustHolderController;
+use App\Http\Controllers\TrustTransactionController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +29,14 @@ Route::middleware(['auth', 'admin'])->group(function () {
         ->name('dashboard');
 
     Route::resource('users', UserController::class)->except(['show']);
+
+    Route::get('amanat', [TrustHolderController::class, 'index'])->name('amanat.index');
+    Route::get('amanat/create', [TrustHolderController::class, 'create'])->name('amanat.create');
+    Route::post('amanat', [TrustHolderController::class, 'store'])->name('amanat.store');
+    Route::get('amanat/{holder}', [TrustHolderController::class, 'show'])->name('amanat.show');
+    Route::delete('amanat/{holder}', [TrustHolderController::class, 'destroy'])->name('amanat.destroy');
+    Route::post('amanat/{holder}/transactions', [TrustTransactionController::class, 'store'])
+        ->name('amanat.transactions.store');
 });
 
 Route::middleware('auth')->group(function () {
