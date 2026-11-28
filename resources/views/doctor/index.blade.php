@@ -1,6 +1,21 @@
 <x-layout.app>
     <x-ui.page-header title="Doctor" subtitle="Today's queue and consultations" />
 
+    @if ($finishedVisit)
+        <x-ui.card class="mb-6 border-primary-200">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-semibold text-gray-900">Visit finished</p>
+                    <p class="text-sm text-gray-500">{{ $finishedVisit->patient->name }}</p>
+                </div>
+
+                <x-ui.button :href="route('visits.paper', $finishedVisit)">
+                    Print paper
+                </x-ui.button>
+            </div>
+        </x-ui.card>
+    @endif
+
     @if ($current)
         <x-ui.card class="mb-6 border-primary-200">
             <x-slot:header>Currently seeing</x-slot:header>
@@ -102,6 +117,10 @@
                                 {{ \Illuminate\Support\Str::limit($visit->prescription_text, 120) }}
                             </p>
                         @endif
+
+                        <x-ui.button :href="route('visits.paper', $visit)" variant="secondary" size="sm" class="mt-2">
+                            Print
+                        </x-ui.button>
                     </div>
                 @empty
                     <p class="mt-2 text-sm text-gray-500">This is the patient's first visit.</p>

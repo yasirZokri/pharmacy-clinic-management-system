@@ -37,6 +37,16 @@ class Visit extends Model
         return $this->belongsTo(User::class, 'doctor_id');
     }
 
+    public function doctorName(): string
+    {
+        return $this->doctor?->name ?: (string) config('pharmacy.doctor_name', '');
+    }
+
+    public function consultationRemaining(): float
+    {
+        return round(max(0, (float) $this->consultation_fee - (float) $this->consultation_paid), 2);
+    }
+
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);

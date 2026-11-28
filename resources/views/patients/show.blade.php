@@ -71,11 +71,11 @@
                         <x-ui.td align="right">
                             @if ($visit->status === \App\Enums\VisitStatus::Finished)
                                 <x-ui.button
-                                    :href="route('visits.prescription', $visit)"
+                                    :href="route('visits.paper', $visit)"
                                     variant="secondary"
                                     size="sm"
                                 >
-                                    Prescription
+                                    Print paper
                                 </x-ui.button>
                             @else
                                 <span class="text-xs text-gray-400">&mdash;</span>

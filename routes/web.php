@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
     Route::post('visits/{visit}/finish', [DoctorController::class, 'finish'])->name('visits.finish');
     Route::delete('visits/{visit}/cancel', [DoctorController::class, 'cancel'])->name('visits.cancel');
     Route::get('visits/{visit}/prescription', [PrescriptionController::class, 'show'])->name('visits.prescription');
+    Route::get('visits/{visit}/paper', [PrescriptionController::class, 'paper'])->name('visits.paper');
 });
 
 require __DIR__.'/auth.php';

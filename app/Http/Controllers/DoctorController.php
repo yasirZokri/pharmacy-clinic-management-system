@@ -16,8 +16,11 @@ use Illuminate\View\View;
 
 class DoctorController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $finishedVisitId = $request->session()->get('just_finished_visit_id');
+        $finishedVisit = $finishedVisitId ? Visit::query()->with('patient')->find($finishedVisitId) : null;
+
         $current = Visit::query()
             ->where('status', VisitStatus::InProgress)
             ->whereNotNull('doctor_id')
@@ -44,6 +47,7 @@ class DoctorController extends Controller
             : collect();
 
         return view('doctor.index', [
+            'finishedVisit' => $finishedVisit,
             'waiting' => $waiting,
             'next' => $next,
             'current' => $current,
@@ -87,7 +91,9 @@ class DoctorController extends Controller
             $message .= ' Consultation debt: '.config('pharmacy.currency.symbol').number_format($remaining, 2).'.';
         }
 
-        return redirect()->route('doctor.index')->with('status', $message);
+        return redirect()->route('doctor.index')
+            ->with('status', $message)
+            ->with('just_finished_visit_id', $visit->id);
     }
 
     public function cancel(Visit $visit, CancelVisit $cancelVisit): RedirectResponse
