@@ -55,6 +55,68 @@ class TrustPagesTest extends TestCase
             'note' => 'Trusted neighbour',
             'balance' => 0,
         ]);
+        $this->assertDatabaseCount('trust_transactions', 0);
+    }
+
+    public function test_holder_created_with_initial_deposit_has_opening_deposit_transaction(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->post(route('amanat.store'), [
+                'name' => 'Opening Holder',
+                'initial_deposit' => '25.50',
+            ])
+            ->assertRedirect(route('amanat.index'))
+            ->assertSessionHas('status');
+
+        $holder = TrustHolder::query()->where('name', 'Opening Holder')->firstOrFail();
+
+        $this->assertSame(25.5, round((float) $holder->balance, 2));
+        $this->assertSame(25.5, $holder->recalculateBalance());
+        $this->assertDatabaseHas('trust_transactions', [
+            'trust_holder_id' => $holder->id,
+            'type' => TrustTransactionType::Deposit->value,
+            'amount' => 25.5,
+            'transacted_at' => today()->toDateString(),
+            'note' => 'Opening deposit',
+        ]);
+        $this->assertDatabaseCount('trust_transactions', 1);
+    }
+
+    public function test_empty_or_zero_initial_deposit_creates_holder_without_transactions(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        foreach (['', '0', '0.00'] as $index => $initialDeposit) {
+            $this->actingAs($admin)
+                ->post(route('amanat.store'), [
+                    'name' => 'No Deposit '.$index,
+                    'initial_deposit' => $initialDeposit,
+                ])
+                ->assertRedirect(route('amanat.index'));
+        }
+
+        $this->assertDatabaseCount('trust_holders', 3);
+        $this->assertDatabaseCount('trust_transactions', 0);
+        $this->assertSame(0.0, (float) TrustHolder::query()->sum('balance'));
+    }
+
+    public function test_invalid_initial_deposit_is_rejected(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        foreach (['-1', 'abc'] as $index => $initialDeposit) {
+            $this->actingAs($admin)
+                ->post(route('amanat.store'), [
+                    'name' => 'Invalid Holder '.$index,
+                    'initial_deposit' => $initialDeposit,
+                ])
+                ->assertSessionHasErrors('initial_deposit');
+        }
+
+        $this->assertDatabaseCount('trust_holders', 0);
+        $this->assertDatabaseCount('trust_transactions', 0);
     }
 
     public function test_holder_page_shows_balance_and_newest_transactions_first(): void
@@ -188,7 +250,10 @@ class TrustPagesTest extends TestCase
         $this->get(route('amanat.index'))->assertForbidden();
         $this->get(route('amanat.create'))->assertForbidden();
         $this->get(route('amanat.show', $holder))->assertForbidden();
-        $this->post(route('amanat.store'), ['name' => 'Nope'])->assertForbidden();
+        $this->post(route('amanat.store'), [
+            'name' => 'Nope',
+            'initial_deposit' => 10,
+        ])->assertForbidden();
         $this->delete(route('amanat.destroy', $holder))->assertForbidden();
 
         $this->post(route('amanat.transactions.store', $holder), [
@@ -210,6 +275,13 @@ class TrustPagesTest extends TestCase
         $holder = TrustHolder::factory()->create();
         (new DepositTrust)->execute($holder->id, 500, '2026-11-28', 'Not income');
         (new WithdrawTrust)->execute($holder->id, 200, '2026-11-28', 'Still not income');
+
+        $this->actingAs($admin)
+            ->post(route('amanat.store'), [
+                'name' => 'Opening Holder',
+                'initial_deposit' => 300,
+            ])
+            ->assertRedirect(route('amanat.index'));
 
         $after = $this->actingAs($admin)
             ->get(route('dashboard'))

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DepositTrust;
 use App\Http\Requests\StoreTrustHolderRequest;
 use App\Models\TrustHolder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class TrustHolderController extends Controller
@@ -32,7 +34,22 @@ class TrustHolderController extends Controller
 
     public function store(StoreTrustHolderRequest $request): RedirectResponse
     {
-        TrustHolder::create($request->validated());
+        $data = $request->validated();
+        $initialDeposit = $data['initial_deposit'] ?? null;
+        unset($data['initial_deposit']);
+
+        DB::transaction(function () use ($data, $initialDeposit) {
+            $holder = TrustHolder::create($data);
+
+            if ($initialDeposit !== null) {
+                (new DepositTrust)->execute(
+                    $holder->id,
+                    (float) $initialDeposit,
+                    today()->toDateString(),
+                    'Opening deposit',
+                );
+            }
+        });
 
         return redirect()->route('amanat.index')->with('status', 'Trust holder added.');
     }
