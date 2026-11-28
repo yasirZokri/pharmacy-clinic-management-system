@@ -3,6 +3,7 @@
 namespace Tests\Feature\Trust;
 
 use App\Actions\DepositTrust;
+use App\Actions\WithdrawTrust;
 use App\Enums\TrustTransactionType;
 use App\Models\TrustHolder;
 use App\Models\TrustTransaction;
@@ -21,16 +22,8 @@ class TrustPagesTest extends TestCase
         $first = TrustHolder::factory()->create(['name' => 'Amanat One', 'phone' => '+252611111111']);
         $second = TrustHolder::factory()->create(['name' => 'Other Holder']);
 
-        TrustTransaction::factory()->create([
-            'trust_holder_id' => $first->id,
-            'type' => TrustTransactionType::Deposit,
-            'amount' => 100,
-        ]);
-        TrustTransaction::factory()->create([
-            'trust_holder_id' => $second->id,
-            'type' => TrustTransactionType::Deposit,
-            'amount' => 50,
-        ]);
+        (new DepositTrust)->execute($first->id, 100, '2026-11-28');
+        (new DepositTrust)->execute($second->id, 50, '2026-11-28');
 
         $response = $this->actingAs($admin)
             ->get(route('amanat.index', ['search' => 'Amanat']))
@@ -60,6 +53,7 @@ class TrustPagesTest extends TestCase
             'name' => 'Amanat Holder',
             'phone' => '+252622222222',
             'note' => 'Trusted neighbour',
+            'balance' => 0,
         ]);
     }
 
@@ -68,20 +62,8 @@ class TrustPagesTest extends TestCase
         $admin = User::factory()->admin()->create();
         $holder = TrustHolder::factory()->create(['name' => 'Amanat Holder']);
 
-        TrustTransaction::factory()->create([
-            'trust_holder_id' => $holder->id,
-            'type' => TrustTransactionType::Deposit,
-            'amount' => 100,
-            'transacted_at' => '2026-11-01',
-            'note' => 'Older deposit',
-        ]);
-        TrustTransaction::factory()->create([
-            'trust_holder_id' => $holder->id,
-            'type' => TrustTransactionType::Withdrawal,
-            'amount' => 40,
-            'transacted_at' => '2026-11-28',
-            'note' => 'Newest withdrawal',
-        ]);
+        (new DepositTrust)->execute($holder->id, 100, '2026-11-01', 'Older deposit');
+        (new WithdrawTrust)->execute($holder->id, 40, '2026-11-28', 'Newest withdrawal');
 
         $response = $this->actingAs($admin)
             ->get(route('amanat.show', $holder))
@@ -109,7 +91,7 @@ class TrustPagesTest extends TestCase
             ])
             ->assertRedirect(route('amanat.show', $holder));
 
-        $this->assertSame(100.0, $holder->balance());
+        $this->assertSame(100.0, (float) $holder->refresh()->balance);
 
         $this->actingAs($admin)
             ->post(route('amanat.transactions.store', $holder), [
@@ -129,7 +111,7 @@ class TrustPagesTest extends TestCase
             ])
             ->assertRedirect(route('amanat.show', $holder));
 
-        $this->assertSame(60.0, $holder->balance());
+        $this->assertSame(60.0, (float) $holder->refresh()->balance);
         $this->assertDatabaseCount('trust_transactions', 2);
     }
 
@@ -227,6 +209,7 @@ class TrustPagesTest extends TestCase
 
         $holder = TrustHolder::factory()->create();
         (new DepositTrust)->execute($holder->id, 500, '2026-11-28', 'Not income');
+        (new WithdrawTrust)->execute($holder->id, 200, '2026-11-28', 'Still not income');
 
         $after = $this->actingAs($admin)
             ->get(route('dashboard'))

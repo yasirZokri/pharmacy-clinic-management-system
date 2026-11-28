@@ -16,6 +16,13 @@ class TrustHolder extends Model
     /** @use HasFactory<TrustHolderFactory> */
     use HasFactory;
 
+    protected function casts(): array
+    {
+        return [
+            'balance' => 'decimal:2',
+        ];
+    }
+
     public function transactions(): HasMany
     {
         return $this->hasMany(TrustTransaction::class);
@@ -28,7 +35,7 @@ class TrustHolder extends Model
         }
     }
 
-    public function balance(): float
+    public function recalculateBalance(): float
     {
         $balance = $this->transactions()
             ->selectRaw(

@@ -17,7 +17,7 @@ class DepositTrust
         ?string $note = null,
     ): TrustTransaction {
         return DB::transaction(function () use ($holderId, $amount, $transactedAt, $note) {
-            TrustHolder::query()->lockForUpdate()->findOrFail($holderId);
+            $holder = TrustHolder::query()->lockForUpdate()->findOrFail($holderId);
 
             $amount = round($amount, 2);
 
@@ -25,13 +25,17 @@ class DepositTrust
                 throw new InvalidTrustTransactionException('Amount must be greater than zero.');
             }
 
-            return TrustTransaction::create([
+            $transaction = TrustTransaction::create([
                 'trust_holder_id' => $holderId,
                 'type' => TrustTransactionType::Deposit,
                 'amount' => $amount,
                 'transacted_at' => $transactedAt,
                 'note' => $note,
             ]);
+
+            $holder->increment('balance', $amount);
+
+            return $transaction;
         });
     }
 }

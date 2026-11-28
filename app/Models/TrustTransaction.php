@@ -28,16 +28,4 @@ class TrustTransaction extends Model
     {
         return $this->belongsTo(TrustHolder::class, 'trust_holder_id');
     }
-
-    public static function totalHeld(): float
-    {
-        $total = static::query()
-            ->selectRaw(
-                'COALESCE(SUM(CASE WHEN type = ? THEN amount ELSE -amount END), 0) as balance',
-                [TrustTransactionType::Deposit->value],
-            )
-            ->value('balance');
-
-        return round((float) $total, 2);
-    }
 }

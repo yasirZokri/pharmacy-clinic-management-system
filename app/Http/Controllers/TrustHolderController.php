@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTrustHolderRequest;
 use App\Models\TrustHolder;
-use App\Models\TrustTransaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,7 +20,7 @@ class TrustHolderController extends Controller
                 ->latest()
                 ->paginate(15)
                 ->withQueryString(),
-            'totalHeld' => TrustTransaction::totalHeld(),
+            'totalHeld' => (float) TrustHolder::query()->sum('balance'),
             'search' => $search,
         ]);
     }
@@ -44,7 +43,7 @@ class TrustHolderController extends Controller
 
         return view('amanat.show', [
             'holder' => $holder,
-            'balance' => $holder->balance(),
+            'balance' => (float) $holder->balance,
         ]);
     }
 

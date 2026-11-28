@@ -25,7 +25,7 @@ class WithdrawTrust
                 throw new InvalidTrustTransactionException('Amount must be greater than zero.');
             }
 
-            $balance = $holder->balance();
+            $balance = round((float) $holder->balance, 2);
 
             if ($amount > $balance) {
                 throw new InvalidTrustTransactionException(
@@ -33,13 +33,17 @@ class WithdrawTrust
                 );
             }
 
-            return TrustTransaction::create([
+            $transaction = TrustTransaction::create([
                 'trust_holder_id' => $holderId,
                 'type' => TrustTransactionType::Withdrawal,
                 'amount' => $amount,
                 'transacted_at' => $transactedAt,
                 'note' => $note,
             ]);
+
+            $holder->decrement('balance', $amount);
+
+            return $transaction;
         });
     }
 }

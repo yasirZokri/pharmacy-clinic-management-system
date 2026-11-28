@@ -38,7 +38,7 @@
                             </a>
                         </x-ui.td>
                         <x-ui.td>{{ $holder->phone ?? '&mdash;' }}</x-ui.td>
-                        <x-ui.td align="right"><x-ui.money :amount="$holder->balance()" /></x-ui.td>
+                        <x-ui.td align="right"><x-ui.money :amount="$holder->balance" /></x-ui.td>
                         <x-ui.td align="right">
                             <div class="flex justify-end gap-2">
                                 <x-ui.button :href="route('amanat.show', $holder)" variant="secondary" size="sm">
