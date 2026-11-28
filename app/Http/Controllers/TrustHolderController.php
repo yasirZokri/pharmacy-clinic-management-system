@@ -15,15 +15,18 @@ class TrustHolderController extends Controller
     public function index(Request $request): View
     {
         $search = $request->string('search')->toString();
+        $showAll = $request->boolean('show_all');
 
         return view('amanat.index', [
             'holders' => TrustHolder::query()
                 ->search($search)
+                ->when(! $showAll && $search === '', fn ($query) => $query->where('balance', '>', 0))
                 ->latest()
                 ->paginate(15)
                 ->withQueryString(),
             'totalHeld' => (float) TrustHolder::query()->sum('balance'),
             'search' => $search,
+            'showAll' => $showAll,
         ]);
     }
 
@@ -38,7 +41,7 @@ class TrustHolderController extends Controller
         $initialDeposit = $data['initial_deposit'] ?? null;
         unset($data['initial_deposit']);
 
-        DB::transaction(function () use ($data, $initialDeposit) {
+        $holder = DB::transaction(function () use ($data, $initialDeposit) {
             $holder = TrustHolder::create($data);
 
             if ($initialDeposit !== null) {
@@ -49,9 +52,11 @@ class TrustHolderController extends Controller
                     'Opening deposit',
                 );
             }
+
+            return $holder;
         });
 
-        return redirect()->route('amanat.index')->with('status', 'Trust holder added.');
+        return redirect()->route('amanat.show', $holder)->with('status', 'Trust holder added.');
     }
 
     public function show(TrustHolder $holder): View

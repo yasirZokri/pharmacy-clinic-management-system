@@ -21,6 +21,7 @@ class TrustPagesTest extends TestCase
         $admin = User::factory()->admin()->create();
         $first = TrustHolder::factory()->create(['name' => 'Amanat One', 'phone' => '+252611111111']);
         $second = TrustHolder::factory()->create(['name' => 'Other Holder']);
+        TrustHolder::factory()->create(['name' => 'Zero Holder']);
 
         (new DepositTrust)->execute($first->id, 100, '2026-11-28');
         (new DepositTrust)->execute($second->id, 50, '2026-11-28');
@@ -34,20 +35,59 @@ class TrustPagesTest extends TestCase
             ->assertDontSee('Other Holder');
 
         $this->assertCount(1, $response->viewData('holders'));
+        $this->assertSame(150.0, $response->viewData('totalHeld'));
+    }
+
+    public function test_zero_balance_holders_are_hidden_until_toggled(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $holder = TrustHolder::factory()->create(['name' => 'Funded Holder']);
+        TrustHolder::factory()->create(['name' => 'Zero Holder']);
+        (new DepositTrust)->execute($holder->id, 10, '2026-11-28');
+
+        $this->actingAs($admin)
+            ->get(route('amanat.index'))
+            ->assertOk()
+            ->assertSee('Funded Holder')
+            ->assertDontSee('Zero Holder')
+            ->assertSee('Show all');
+
+        $this->get(route('amanat.index', ['show_all' => 1]))
+            ->assertOk()
+            ->assertSee('Zero Holder')
+            ->assertSee('Hide zero balances');
+    }
+
+    public function test_name_search_finds_zero_balance_holders_without_toggle(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $holder = TrustHolder::factory()->create(['name' => 'Funded Holder']);
+        TrustHolder::factory()->create(['name' => 'Zero Holder']);
+        (new DepositTrust)->execute($holder->id, 10, '2026-11-28');
+
+        $response = $this->actingAs($admin)
+            ->get(route('amanat.index', ['search' => 'Zero']))
+            ->assertOk()
+            ->assertSee('Zero Holder')
+            ->assertDontSee('Funded Holder');
+
+        $this->assertCount(1, $response->viewData('holders'));
     }
 
     public function test_admin_can_add_a_trust_holder(): void
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)
+        $response = $this->actingAs($admin)
             ->post(route('amanat.store'), [
                 'name' => 'Amanat Holder',
                 'phone' => '+252622222222',
                 'note' => 'Trusted neighbour',
             ])
-            ->assertRedirect(route('amanat.index'))
             ->assertSessionHas('status');
+
+        $holder = TrustHolder::query()->where('name', 'Amanat Holder')->firstOrFail();
+        $response->assertRedirect(route('amanat.show', $holder));
 
         $this->assertDatabaseHas('trust_holders', [
             'name' => 'Amanat Holder',
@@ -62,15 +102,15 @@ class TrustPagesTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)
+        $response = $this->actingAs($admin)
             ->post(route('amanat.store'), [
                 'name' => 'Opening Holder',
                 'initial_deposit' => '25.50',
             ])
-            ->assertRedirect(route('amanat.index'))
             ->assertSessionHas('status');
 
         $holder = TrustHolder::query()->where('name', 'Opening Holder')->firstOrFail();
+        $response->assertRedirect(route('amanat.show', $holder));
 
         $this->assertSame(25.5, round((float) $holder->balance, 2));
         $this->assertSame(25.5, $holder->recalculateBalance());
@@ -94,7 +134,7 @@ class TrustPagesTest extends TestCase
                     'name' => 'No Deposit '.$index,
                     'initial_deposit' => $initialDeposit,
                 ])
-                ->assertRedirect(route('amanat.index'));
+                ->assertRedirect();
         }
 
         $this->assertDatabaseCount('trust_holders', 3);
@@ -248,6 +288,7 @@ class TrustPagesTest extends TestCase
         $this->actingAs($user);
 
         $this->get(route('amanat.index'))->assertForbidden();
+        $this->get(route('amanat.index', ['show_all' => 1]))->assertForbidden();
         $this->get(route('amanat.create'))->assertForbidden();
         $this->get(route('amanat.show', $holder))->assertForbidden();
         $this->post(route('amanat.store'), [
@@ -281,7 +322,7 @@ class TrustPagesTest extends TestCase
                 'name' => 'Opening Holder',
                 'initial_deposit' => 300,
             ])
-            ->assertRedirect(route('amanat.index'));
+            ->assertRedirect();
 
         $after = $this->actingAs($admin)
             ->get(route('dashboard'))

@@ -1,6 +1,13 @@
 <x-layout.app>
     <x-ui.page-header title="Amanat" subtitle="Money held in trust">
         <x-slot:actions>
+            <x-ui.button
+                :href="route('amanat.index', array_filter(['search' => $search ?: null, 'show_all' => $showAll ? null : 1]))"
+                variant="secondary"
+            >
+                {{ $showAll ? 'Hide zero balances' : 'Show all' }}
+            </x-ui.button>
+
             <x-ui.button :href="route('amanat.create')">Add holder</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
