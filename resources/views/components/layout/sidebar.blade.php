@@ -1,7 +1,7 @@
 <div class="flex h-full flex-col">
     <div class="flex h-16 items-center justify-between border-b border-gray-100 px-4">
         <a href="{{ route(auth()->user()->homeRoute()) }}" class="text-lg font-semibold text-primary-700">
-            <x-application-logo mark="h-8 w-8" />
+            <x-application-logo mark="h-10 w-10" />
         </a>
 
         <button type="button" @click="sidebarOpen = false"
