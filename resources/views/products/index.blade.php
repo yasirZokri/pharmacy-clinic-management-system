@@ -38,12 +38,12 @@
 
                 @foreach ($products as $product)
                     <tr class="hover:bg-gray-50">
-                        <x-ui.td class="font-medium text-gray-900">{{ $product->name }}</x-ui.td>
-                        <x-ui.td class="text-xs leading-tight">
+                        <x-ui.td class="text-[16px] font-medium text-gray-900">{{ $product->name }}</x-ui.td>
+                        <x-ui.td class="text-xm leading-tight">
                             <div><span class="text-gray-500">Pack</span> {{ $product->units_per_pack }}</div>
                             <div><span class="text-gray-500">Strip</span> {{ $product->units_per_strip ?? '-' }}</div>
                         </x-ui.td>
-                        <x-ui.td class="text-xs leading-tight">
+                        <x-ui.td class="text-xm leading-tight">
                             <div><span class="text-gray-500">Unit</span> <x-ui.money :amount="$product->unit_price" /></div>
                             <div><span class="text-gray-500">Strip</span> <x-ui.money :amount="$product->strip_price" /></div>
                             <div><span class="text-gray-500">Pack</span> <x-ui.money :amount="$product->pack_price" /></div>

@@ -30,6 +30,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::resource('users', UserController::class)->except(['show']);
 
+
     Route::get('amanat', [TrustHolderController::class, 'index'])->name('amanat.index');
     Route::get('amanat/create', [TrustHolderController::class, 'create'])->name('amanat.create');
     Route::post('amanat', [TrustHolderController::class, 'store'])->name('amanat.store');
