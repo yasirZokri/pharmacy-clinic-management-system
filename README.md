@@ -1,58 +1,92 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Pharmacy & Clinic Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A web-based management system for a pharmacy and small clinic, built with Laravel. It helps staff manage patients, doctor visits, prescriptions, pharmacy stock, sales, debts, and trust-held money (Amanat) from a single, role-aware interface.
 
-## About Laravel
+## Features
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Dashboard** — Admin overview of key income and activity metrics with charts.
+- **Patients** — Register and manage patient records and visit history.
+- **Doctor / Visits** — Record visits, consultation fees, prescriptions, and printable visit papers.
+- **Products & Stock** — Manage products, receive batches, track expiry/low stock, and discard or write off stock with movement records.
+- **Sales** — Point-of-sale flow with product search/quote, batch-aware stock deduction, and sale records.
+- **Debts** — Track patient debts and payments with clear remaining balances.
+- **Amanat (Trust Money)** — Admin-only ledger for money held in trust: holders, deposits/withdrawals, stored balances backed by append-only transactions, and an opening-deposit option.
+- **Users & Roles** — Admin-managed users with role-based access (admin/staff).
+- **Profile & Auth** — Authentication and profile management powered by Laravel Breeze.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Tech Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Backend:** PHP 8.3, Laravel 13
+- **Frontend:** Blade, Tailwind CSS, Alpine.js, Vite
+- **Charts:** Chart.js
+- **Database:** MySQL
+- **Testing:** PHPUnit
 
-## Learning Laravel
+## Requirements
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- PHP 8.3+
+- Composer
+- Node.js & npm
+- MySQL
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Setup
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/yasirZokri/pharmacy-clinic-management-system.git
+   cd pharmacy-clinic-management-system
+   ```
 
-## Agentic Development
+2. **Install dependencies and prepare the app**
+   ```bash
+   composer run setup
+   ```
+   This installs PHP/Node dependencies, creates `.env` (if missing), generates the app key, runs migrations, and builds frontend assets.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+3. **Configure the database**
+
+   Update the database values in `.env` to match your local MySQL setup:
+
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=pharmacy
+   DB_USERNAME=root
+   DB_PASSWORD=your_password
+   ```
+
+   Then run migrations if needed:
+   ```bash
+   php artisan migrate
+   ```
+
+4. **Run the application**
+   ```bash
+   composer run dev
+   ```
+   Or run the services separately:
+   ```bash
+   php artisan serve
+   npm run dev
+   ```
+
+## Testing
+
+Run the test suite:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test --compact
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+The PHPUnit configuration uses a MySQL testing database (`pharmacy_testing`) as defined in `phpunit.xml`.
 
-## Contributing
+## Project Notes
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Money/ledger actions (sales, debts, Amanat) are handled through application actions/transactions to keep records consistent.
+- Amanat transactions are append-only; corrections are recorded as opposite transactions.
+- A sample database dump is included as `backup_pharmacy.sql`.
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
